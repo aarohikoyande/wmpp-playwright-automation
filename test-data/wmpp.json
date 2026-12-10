@@ -1,0 +1,28 @@
+{
+  "environment": "wmpp",
+  "baseUrl": "https://app.testing.wmpp.i2ncloud.com",
+  "signInRoute": "/auth/signin",
+  "cognitoOrigin": "https://wmpp-testing.auth.eu-west-2.amazoncognito.com",
+  "roles": {
+    "LA": {
+      "label": "Local Authority",
+      "navigation": "Blocked: authenticated role session and approved navigation mapping unavailable",
+      "routes": []
+    },
+    "PROVIDER_ADMIN": {
+      "label": "Provider Admin",
+      "navigation": "Blocked: authenticated role session and approved navigation mapping unavailable",
+      "routes": []
+    },
+    "OFFER_MANAGER": {
+      "label": "Offer Manager",
+      "navigation": "Blocked: authenticated role session and approved navigation mapping unavailable",
+      "routes": []
+    },
+    "QA": {
+      "label": "QA",
+      "navigation": "Blocked: authenticated role session and approved navigation mapping unavailable",
+      "routes": []
+    }
+  }
+}

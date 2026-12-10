@@ -1,0 +1,101 @@
+name: Playwright CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      test_environment:
+        description: Environment used by the tests
+        required: false
+        default: development
+        type: choice
+        options:
+          - development
+          - staging
+          - production
+          - wmpp
+
+permissions:
+  contents: read
+
+jobs:
+  playwright:
+    name: Cross-browser JavaScript tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      CI: "true"
+      PW_WORKERS: "2"
+      TEST_ENV: ${{ github.event.inputs.test_environment || vars.TEST_ENV || 'development' }}
+      BASE_URL: ${{ (github.event.inputs.test_environment || vars.TEST_ENV || 'development') == 'wmpp' && (vars.BASE_URL_WMPP || 'https://app.testing.wmpp.i2ncloud.com') || (github.event.inputs.test_environment || vars.TEST_ENV || 'development') == 'staging' && (vars.BASE_URL_STAGING || vars.BASE_URL) || (github.event.inputs.test_environment || vars.TEST_ENV || 'development') == 'production' && (vars.BASE_URL_PRODUCTION || vars.BASE_URL) || (vars.BASE_URL_DEVELOPMENT || vars.BASE_URL) }}
+      BASE_URL_DEVELOPMENT: ${{ vars.BASE_URL_DEVELOPMENT }}
+      BASE_URL_STAGING: ${{ vars.BASE_URL_STAGING }}
+      BASE_URL_PRODUCTION: ${{ vars.BASE_URL_PRODUCTION }}
+      BASE_URL_WMPP: ${{ vars.BASE_URL_WMPP || 'https://app.testing.wmpp.i2ncloud.com' }}
+      AUTH_BASE_URL: ${{ (github.event.inputs.test_environment || vars.TEST_ENV || 'development') == 'staging' && (vars.AUTH_BASE_URL_STAGING || vars.AUTH_BASE_URL) || (github.event.inputs.test_environment || vars.TEST_ENV || 'development') == 'production' && (vars.AUTH_BASE_URL_PRODUCTION || vars.AUTH_BASE_URL) || (vars.AUTH_BASE_URL_DEVELOPMENT || vars.AUTH_BASE_URL) }}
+      AUTH_BASE_URL_DEVELOPMENT: ${{ vars.AUTH_BASE_URL_DEVELOPMENT }}
+      AUTH_BASE_URL_STAGING: ${{ vars.AUTH_BASE_URL_STAGING }}
+      AUTH_BASE_URL_PRODUCTION: ${{ vars.AUTH_BASE_URL_PRODUCTION }}
+      TEST_USERNAME: ${{ secrets.TEST_USERNAME }}
+      TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
+      TEST_LOGGED_IN_AS: ${{ vars.TEST_LOGGED_IN_AS }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browsers and system dependencies
+        id: install-browsers
+        run: npx playwright install --with-deps chromium firefox webkit
+
+      - name: Run cross-browser functional tests
+        if: ${{ always() && steps.install-browsers.outcome == 'success' }}
+        run: npm run test:functional
+        env:
+          WMPP_LA_USERNAME: ${{ secrets.WMPP_LA_USERNAME }}
+          WMPP_LA_PASSWORD: ${{ secrets.WMPP_LA_PASSWORD }}
+          WMPP_PROVIDER_ADMIN_USERNAME: ${{ secrets.WMPP_PROVIDER_ADMIN_USERNAME }}
+          WMPP_PROVIDER_ADMIN_PASSWORD: ${{ secrets.WMPP_PROVIDER_ADMIN_PASSWORD }}
+          WMPP_OFFER_MANAGER_USERNAME: ${{ secrets.WMPP_OFFER_MANAGER_USERNAME }}
+          WMPP_OFFER_MANAGER_PASSWORD: ${{ secrets.WMPP_OFFER_MANAGER_PASSWORD }}
+          WMPP_QA_USERNAME: ${{ secrets.WMPP_QA_USERNAME }}
+          WMPP_QA_PASSWORD: ${{ secrets.WMPP_QA_PASSWORD }}
+
+      - name: Run cross-browser accessibility tests
+        if: ${{ always() && steps.install-browsers.outcome == 'success' }}
+        run: npm run test:accessibility
+        env:
+          WMPP_LA_USERNAME: ${{ secrets.WMPP_LA_USERNAME }}
+          WMPP_LA_PASSWORD: ${{ secrets.WMPP_LA_PASSWORD }}
+          WMPP_PROVIDER_ADMIN_USERNAME: ${{ secrets.WMPP_PROVIDER_ADMIN_USERNAME }}
+          WMPP_PROVIDER_ADMIN_PASSWORD: ${{ secrets.WMPP_PROVIDER_ADMIN_PASSWORD }}
+          WMPP_OFFER_MANAGER_USERNAME: ${{ secrets.WMPP_OFFER_MANAGER_USERNAME }}
+          WMPP_OFFER_MANAGER_PASSWORD: ${{ secrets.WMPP_OFFER_MANAGER_PASSWORD }}
+          WMPP_QA_USERNAME: ${{ secrets.WMPP_QA_USERNAME }}
+          WMPP_QA_PASSWORD: ${{ secrets.WMPP_QA_PASSWORD }}
+
+      - name: Upload Playwright reports and evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-reports-${{ github.run_id }}
+          path: |
+            playwright-report/functional/**
+            playwright-report/accessibility/**
+            reports/json/functional/**
+            reports/json/accessibility/**
+            test-results/zephyr-results.xml
+            test-results/functional/**
+            test-results/accessibility/**
+          if-no-files-found: warn
+          retention-days: 14

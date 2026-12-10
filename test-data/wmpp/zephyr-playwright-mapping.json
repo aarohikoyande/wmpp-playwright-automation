@@ -1,0 +1,320 @@
+{
+  "projectKey": "WPB",
+  "entries": [
+    {
+      "zephyrKey": "WPB-T315",
+      "internalScenarioId": "WMPP-LA-REF-001",
+      "workbookScenario": "01_Referral_Listing_LA",
+      "workbookObjective": "WMPP Local Authority referral listing navigation and Active tab selection",
+      "coverageClassification": "FULL",
+      "executionMapping": {
+        "spec": "tests/functional/bdd-generated/wmpp-la-referral-listing.feature.spec.js",
+        "feature": "tests/features/wmpp-la-referral-listing.feature",
+        "testTitle": "Select the Active referrals tab",
+        "testTag": "@zephyr_WPB_T315",
+        "executionSafety": "read-only"
+      },
+      "candidates": [],
+      "missingCoverage": "None within the agreed navigation and Active-tab selection scope.",
+      "recommendation": "Keep referral ordering as a separate planned requirement."
+    },
+    {
+      "zephyrKey": "WPB-T316",
+      "internalScenarioId": "WMPP-LA-REF-002",
+      "workbookScenario": "02_Referral_Listing_LA",
+      "workbookObjective": "Local Authority user see open referral on referrals page",
+      "coverageClassification": "PARTIAL",
+      "executionMapping": null,
+      "candidates": [
+        {
+          "spec": "tests/functional/wmpp-la-referral-listing-foundation.spec.js",
+          "testTitle": "WMPP-LA-REF-FOUNDATION-001 LA Active referrals page loads and exposes tabs"
+        }
+      ],
+      "missingCoverage": "The Active page is opened, but LA-scoped active results and newest Start Date ordering are not asserted.",
+      "recommendation": "Assert the active referrals belong to the LA and are ordered by the expected Start Date."
+    },
+    {
+      "zephyrKey": "WPB-T317",
+      "internalScenarioId": "WMPP-LA-REF-003",
+      "workbookScenario": "03_View Referral",
+      "workbookObjective": "Local Authority user can see pagination on referral listing page",
+      "coverageClassification": "PARTIAL",
+      "executionMapping": null,
+      "candidates": [
+        {
+          "spec": "tests/functional/wmpp-la-referral-listing-foundation.spec.js",
+          "testTitle": "WMPP-LA-REF-FOUNDATION-001 LA Active referrals page loads and exposes tabs"
+        }
+      ],
+      "missingCoverage": "The referral page loads, but pagination controls and the maximum of 20 referrals per page are not checked.",
+      "recommendation": "Assert pagination behavior and the per-page result limit."
+    },
+    {
+      "zephyrKey": "WPB-T318",
+      "internalScenarioId": "WMPP-LA-REF-004",
+      "workbookScenario": "04_Referral_Listing_LA",
+      "workbookObjective": "Local Authority user can see all filters",
+      "coverageClassification": "PARTIAL",
+      "executionMapping": null,
+      "candidates": [
+        {
+          "spec": "tests/functional/wmpp-la-referral-listing-foundation.spec.js",
+          "testTitle": "WMPP-LA-REF-FOUNDATION-001 LA Active referrals page loads and exposes tabs"
+        },
+        {
+          "spec": "tests/functional/bdd-generated/wmpp-la-referral-listing.feature.spec.js",
+          "testTitle": "Select the Active referrals tab"
+        },
+        {
+          "spec": "tests/functional/bdd-generated/wmpp-la-referral-listing.feature.spec.js",
+          "testTitle": "Select the Saved referrals tab"
+        },
+        {
+          "spec": "tests/functional/bdd-generated/wmpp-la-referral-listing.feature.spec.js",
+          "testTitle": "Select the Archived referrals tab"
+        }
+      ],
+      "missingCoverage": "The heading and tabs are checked, but the filter panel and sort dropdown/options are not asserted.",
+      "recommendation": "Assert that the filter panel and all required sort options are visible."
+    },
+    {
+      "zephyrKey": "WPB-T319",
+      "internalScenarioId": "WMPP-LA-REF-005",
+      "workbookScenario": "05_Referral_Listing_LA",
+      "workbookObjective": "Local Authority user can see Newest referral first on the list",
+      "coverageClassification": "PARTIAL",
+      "executionMapping": null,
+      "candidates": [
+        {
+          "spec": "tests/functional/wmpp-la-referral-listing-foundation.spec.js",
+          "testTitle": "WMPP-LA-REF-FOUNDATION-001 LA Active referrals page loads and exposes tabs"
+        }
+      ],
+      "missingCoverage": "The listing page loads, but no newest-first option is selected and no creation-date order is asserted.",
+      "recommendation": "Select newest-first and assert the resulting referral order."
+    },
+    {
+      "zephyrKey": "WPB-T320",
+      "internalScenarioId": "WMPP-LA-REF-006",
+      "workbookScenario": "06_Referral_Listing_LA",
+      "workbookObjective": "Local Authority user can see Oldest referral first on the list",
+      "coverageClassification": "PARTIAL",
+      "executionMapping": null,
+      "candidates": [
+        {
+          "spec": "tests/functional/wmpp-la-referral-listing-foundation.spec.js",
+          "testTitle": "WMPP-LA-REF-FOUNDATION-001 LA Active referrals page loads and exposes tabs"
+        }
+      ],
+      "missingCoverage": "The listing page loads, but Oldest-first is not selected and ordering is not asserted.",
+      "recommendation": "Select Oldest-first and assert the resulting referral order."
+    },
+    {
+      "zephyrKey": "WPB-T321",
+      "internalScenarioId": "WMPP-LA-REF-007",
+      "workbookScenario": "07_Referral_Listing_LA",
+      "workbookObjective": "Local Authority user can sort referral list with 'Respond by' option",
+      "coverageClassification": "PARTIAL",
+      "executionMapping": null,
+      "candidates": [
+        {
+          "spec": "tests/functional/wmpp-la-referral-listing-foundation.spec.js",
+          "testTitle": "WMPP-LA-REF-FOUNDATION-001 LA Active referrals page loads and exposes tabs"
+        }
+      ],
+      "missingCoverage": "The listing page loads, but Respond-by sorting and date order are not checked.",
+      "recommendation": "Select Respond-by sorting and assert the expected date order."
+    },
+    {
+      "zephyrKey": "WPB-T322",
+      "internalScenarioId": "WMPP-LA-REF-008",
+      "workbookScenario": "08_Referral_Listing_LA",
+      "workbookObjective": "Local Authority user can sort referral list with 'Start Date' option",
+      "coverageClassification": "PARTIAL",
+      "executionMapping": null,
+      "candidates": [
+        {
+          "spec": "tests/functional/wmpp-la-referral-listing-foundation.spec.js",
+          "testTitle": "WMPP-LA-REF-FOUNDATION-001 LA Active referrals page loads and exposes tabs"
+        }
+      ],
+      "missingCoverage": "The listing page loads, but Start Date sorting and date order are not checked.",
+      "recommendation": "Select Start Date sorting and assert the expected date order."
+    },
+    {
+      "zephyrKey": "WPB-T323",
+      "internalScenarioId": "WMPP-LA-REF-009",
+      "workbookScenario": "09_Referral_Listing_LA",
+      "workbookObjective": "User can check \"Status\" filter for local authority on Saved page",
+      "coverageClassification": "PARTIAL",
+      "executionMapping": null,
+      "candidates": [
+        {
+          "spec": "tests/functional/bdd-generated/wmpp-la-referral-listing.feature.spec.js",
+          "testTitle": "Select the Saved referrals tab"
+        }
+      ],
+      "missingCoverage": "Saved-tab navigation is verified, but Status values are not applied and result contents are not checked.",
+      "recommendation": "Apply the required Status values and assert matching referrals."
+    },
+    {
+      "zephyrKey": "WPB-T324",
+      "internalScenarioId": "WMPP-LA-REF-010",
+      "workbookScenario": "10_Referral_Listing_LA",
+      "workbookObjective": "User can check \"Urgency\" filter for local authority on Saved page",
+      "coverageClassification": "PARTIAL",
+      "executionMapping": null,
+      "candidates": [
+        {
+          "spec": "tests/functional/bdd-generated/wmpp-la-referral-listing.feature.spec.js",
+          "testTitle": "Select the Saved referrals tab"
+        }
+      ],
+      "missingCoverage": "Saved-tab navigation is verified, but Urgency values are not applied and result contents are not checked.",
+      "recommendation": "Apply Urgency values and assert matching referrals."
+    },
+    {
+      "zephyrKey": "WPB-T325",
+      "internalScenarioId": "WMPP-LA-REF-011",
+      "workbookScenario": "11_Referral_Listing_LA",
+      "workbookObjective": "User can check \"Placement type\" filter for local authority on Saved page",
+      "coverageClassification": "PARTIAL",
+      "executionMapping": null,
+      "candidates": [
+        {
+          "spec": "tests/functional/bdd-generated/wmpp-la-referral-listing.feature.spec.js",
+          "testTitle": "Select the Saved referrals tab"
+        }
+      ],
+      "missingCoverage": "Saved-tab navigation is verified, but Placement type values are not applied and results are not checked.",
+      "recommendation": "Apply each Placement type and assert matching referrals."
+    },
+    {
+      "zephyrKey": "WPB-T326",
+      "internalScenarioId": "WMPP-LA-REF-012",
+      "workbookScenario": "12_Referral_Listing_LA",
+      "workbookObjective": "User can check \"Status\" filter for local authority on Active page",
+      "coverageClassification": "PARTIAL",
+      "executionMapping": null,
+      "candidates": [
+        {
+          "spec": "tests/functional/bdd-generated/wmpp-la-referral-listing.feature.spec.js",
+          "testTitle": "Select the Active referrals tab"
+        }
+      ],
+      "missingCoverage": "Active-tab navigation is verified, but Status values are not applied and result contents are not checked.",
+      "recommendation": "Apply the required Active Status values and assert matching referrals."
+    },
+    {
+      "zephyrKey": "WPB-T327",
+      "internalScenarioId": "WMPP-LA-REF-013",
+      "workbookScenario": "13_Referral_Listing_LA",
+      "workbookObjective": "User can check \"Urgency\" filter for local authority on Active page",
+      "coverageClassification": "PARTIAL",
+      "executionMapping": null,
+      "candidates": [
+        {
+          "spec": "tests/functional/bdd-generated/wmpp-la-referral-listing.feature.spec.js",
+          "testTitle": "Select the Active referrals tab"
+        }
+      ],
+      "missingCoverage": "Active-tab navigation is verified, but Urgency values are not applied and result contents are not checked.",
+      "recommendation": "Apply Active Urgency values and assert matching referrals."
+    },
+    {
+      "zephyrKey": "WPB-T328",
+      "internalScenarioId": "WMPP-LA-REF-014",
+      "workbookScenario": "14_Referral_Listing_LA",
+      "workbookObjective": "User can check \"Placement type\" filter for local authority on Active page",
+      "coverageClassification": "PARTIAL",
+      "executionMapping": null,
+      "candidates": [
+        {
+          "spec": "tests/functional/bdd-generated/wmpp-la-referral-listing.feature.spec.js",
+          "testTitle": "Select the Active referrals tab"
+        }
+      ],
+      "missingCoverage": "Active-tab navigation is verified, but Placement type values are not applied and results are not checked.",
+      "recommendation": "Apply each Active Placement type and assert matching referrals."
+    },
+    {
+      "zephyrKey": "WPB-T329",
+      "internalScenarioId": "WMPP-LA-REF-015",
+      "workbookScenario": "15_Referral_Listing_LA",
+      "workbookObjective": "User can check \"Status\" filter for local authority on Archived page",
+      "coverageClassification": "PARTIAL",
+      "executionMapping": null,
+      "candidates": [
+        {
+          "spec": "tests/functional/bdd-generated/wmpp-la-referral-listing.feature.spec.js",
+          "testTitle": "Select the Archived referrals tab"
+        }
+      ],
+      "missingCoverage": "Archived-tab navigation is verified, but Status values are not applied and result contents are not checked.",
+      "recommendation": "Apply Archived Status values and assert matching referrals."
+    },
+    {
+      "zephyrKey": "WPB-T330",
+      "internalScenarioId": "WMPP-LA-REF-016A",
+      "workbookScenario": "16_Referral_Listing_LA",
+      "workbookObjective": "User can check \"Placement type\" filter for local authority on Archived page",
+      "coverageClassification": "PARTIAL",
+      "executionMapping": null,
+      "candidates": [
+        {
+          "spec": "tests/functional/bdd-generated/wmpp-la-referral-listing.feature.spec.js",
+          "testTitle": "Select the Archived referrals tab"
+        }
+      ],
+      "missingCoverage": "Archived-tab navigation is verified, but Placement type values are not applied and results are not checked.",
+      "recommendation": "Keep this distinct from the second workbook scenario numbered 16; apply Archived Placement type filters and assert results."
+    },
+    {
+      "zephyrKey": "WPB-T331",
+      "internalScenarioId": "WMPP-LA-REF-016B",
+      "workbookScenario": "16_Referral_Listing_LA",
+      "workbookObjective": "User can check \"Keyword, Reference or ID\" textfield on all tabs",
+      "coverageClassification": "PARTIAL",
+      "executionMapping": null,
+      "candidates": [
+        {
+          "spec": "tests/functional/bdd-generated/wmpp-la-referral-listing.feature.spec.js",
+          "testTitle": "Select the Saved referrals tab"
+        },
+        {
+          "spec": "tests/functional/bdd-generated/wmpp-la-referral-listing.feature.spec.js",
+          "testTitle": "Select the Active referrals tab"
+        },
+        {
+          "spec": "tests/functional/bdd-generated/wmpp-la-referral-listing.feature.spec.js",
+          "testTitle": "Select the Archived referrals tab"
+        }
+      ],
+      "missingCoverage": "Tab navigation is checked, but search text entry, submission, and matching results are not.",
+      "recommendation": "Keep this distinct from the Archived Placement type scenario; test search behavior and results independently on all tabs."
+    },
+    {
+      "zephyrKey": "WPB-T332",
+      "internalScenarioId": "WMPP-LA-REF-017",
+      "workbookScenario": "17_Referral_Listing_LA",
+      "workbookObjective": "Check whether UI developed is matching with design document",
+      "coverageClassification": "NOT AUTOMATED",
+      "executionMapping": null,
+      "candidates": [],
+      "missingCoverage": "No test compares the rendered UI with the approved design. Existing accessibility checks cover WCAG rules, not design fidelity.",
+      "recommendation": "Obtain the approved design and define measurable visual assertions before adding a mapping."
+    },
+    {
+      "zephyrKey": "WPB-T333",
+      "internalScenarioId": "WMPP-LA-REF-018",
+      "workbookScenario": "18_Referral_Listing_LA",
+      "workbookObjective": "Check data validations are as per design document and acceptance criteria",
+      "coverageClassification": "NOT AUTOMATED",
+      "executionMapping": null,
+      "candidates": [],
+      "missingCoverage": "No acceptance-criteria-driven data validation checks are present in the existing LA tests.",
+      "recommendation": "Obtain the validation rules and acceptance criteria, then add assertions before mapping."
+    }
+  ]
+}
