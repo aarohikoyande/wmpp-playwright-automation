@@ -4,10 +4,17 @@ import path from "node:path";
 import { parse } from "csv-parse/sync";
 import ExcelJS from "exceljs";
 
-const sourcePath = process.argv[2] ||
-    "C:\\Users\\aarohi.koyande\\Downloads\\Referral_Listing_Local_Authority(Test Plan).csv";
-const outputPath = process.argv[3] ||
-    path.resolve("test-data", "wmpp", "WMPP_LA_Test_Repository.xlsx");
+const args = process.argv.slice(2);
+const overwrite = args.includes("--overwrite");
+const paths = args.filter((arg) => arg !== "--overwrite");
+if (paths.length !== 2 || args.length !== paths.length + Number(overwrite) ||
+    paths.some((arg) => arg.startsWith("--"))) {
+    throw new Error("Usage: node scripts/convert-wmpp-csv-to-xlsx.mjs <input.csv> <output.xlsx> [--overwrite]");
+}
+const [sourcePath, outputPath] = paths.map((value) => path.resolve(value));
+if (path.extname(outputPath).toLowerCase() !== ".xlsx") {
+    throw new Error("The output workbook must have an .xlsx extension.");
+}
 
 const originalHeaders = [
     "Test Name",
@@ -46,6 +53,14 @@ const mappingHeaders = [
 
 if (!fs.existsSync(sourcePath)) {
     throw new Error(`Source CSV not found: ${sourcePath}`);
+}
+if (fs.existsSync(outputPath)) {
+    const sourceStat = fs.statSync(sourcePath);
+    const outputStat = fs.statSync(outputPath);
+    if (fs.realpathSync(sourcePath) === fs.realpathSync(outputPath) ||
+        (sourceStat.dev === outputStat.dev && sourceStat.ino === outputStat.ino)) {
+        throw new Error("The output workbook must not overwrite the source CSV.");
+    }
 }
 
 const sourceBuffer = fs.readFileSync(sourcePath);
@@ -228,7 +243,8 @@ setWidths(automationMapping, [32, 32, 28, 28, 68]);
 wrapAndFreeze(automationMapping);
 
 fs.mkdirSync(path.dirname(outputPath), { recursive: true });
-await workbook.xlsx.writeFile(outputPath);
+const buffer = await workbook.xlsx.writeBuffer();
+fs.writeFileSync(outputPath, buffer, { flag: overwrite ? "w" : "wx" });
 
 console.log(JSON.stringify({
     sourceCsv: path.resolve(sourcePath),

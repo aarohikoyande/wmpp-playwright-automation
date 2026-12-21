@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { inspectCycle } from "./inspect-zephyr-cycle.mjs";
+import { inspectCycle } from "../../scripts/inspect-zephyr-cycle.mjs";
 
 const projectKey = "WPB";
 const token = "unit-test-token";

@@ -6,7 +6,7 @@ import {
   readCaseDetails,
   retrieveCycleCases,
   validateSelectedCases,
-} from "./zephyr-cycle-bdd-integration.mjs";
+} from "../../scripts/zephyr-cycle-bdd-integration.mjs";
 
 const baseUrl = "https://api.zephyrscale.smartbear.com/v2";
 const token = "unit-test-token";

@@ -2,145 +2,44 @@
 
 A JavaScript automation framework built with Playwright Test, the Page Object Model (POM), and axe-core. It runs functional, browser-validation, and accessibility tests in Chromium, Firefox, and WebKit, and produces Playwright HTML reports, structured JSON and JUnit results, screenshots, and traces.
 
-## 1. Project overview
+The scenarios cover WMPP, public demo pages, and local HTML fixtures. Shared page objects and fixtures keep browser interactions separate from tests; axe-core provides accessibility checks. GitHub Actions runs the browser suites, and separate commands support optional Jira and Zephyr integrations.
 
-The project demonstrates a maintainable way to organize browser automation: test scenarios are separated from page interactions, common setup is provided through fixtures and helpers, and test runs can be inspected through Playwright's HTML report or the custom JSON report.
-
-The current scenarios use public demo pages and local HTML fixtures. Adapt the test data, page objects, and assertions when targeting another application.
-
-## 2. Project objectives
-
-- Keep test scenarios readable and separate from UI interaction details.
-- Run the same test suites using Chromium, Firefox, and WebKit.
-- Exercise common login, navigation, form, and session behaviors.
-- Run axe-core accessibility checks against selected WCAG tags.
-- Retain useful test evidence and machine-readable execution results.
-- Support local execution and GitHub Actions CI.
-
-## 3. Key features
-
-- Playwright Test projects configured for Chromium, Firefox, and WebKit.
-- Page objects for shared page interactions.
-- Custom fixtures for page objects and isolated browser contexts.
-- Functional, browser-validation, and accessibility test suites.
-- Configurable axe-core tags, scoped scans, and justified exclusions.
-- Detailed accessibility attachments, including affected nodes and violation screenshots.
-- Built-in Playwright HTML reporting and a custom JavaScript JSON reporter.
-- Built-in Playwright JUnit XML reporting for optional Zephyr Scale Cloud imports.
-- Failure screenshots, traces on the first retry, and run-scoped output folders.
-- GitHub Actions workflow for cross-browser functional and accessibility tests.
-
-## 4. Technology stack
-
-| Technology | Use |
-| --- | --- |
-| Node.js (20 or newer) | Runtime; CI currently uses Node.js 22 |
-| JavaScript (CommonJS) | Framework and test implementation |
-| Playwright Test | Browser automation, projects, fixtures, and HTML reporting |
-| `@axe-core/playwright` | axe-core accessibility analysis |
-| npm | Dependency installation and project scripts |
-| GitHub Actions | CI workflow and report/evidence artifacts |
-
-Dependency versions are declared in [package.json](./package.json) and pinned by [package-lock.json](./package-lock.json). Application modules use CommonJS; the existing `.mjs` runner scripts remain ES modules.
-
-## 5. Framework architecture
-
-### Component responsibilities
-
-- **Tests ([`tests/`](./tests/))** define functional, browser-validation, and accessibility scenarios and assertions.
-- **Page objects ([`src/pages/`](./src/pages/))** wrap page-specific locators and actions. [`BasePage`](./src/pages/BasePage.js) contains shared browser interactions; [`HomePage`](./src/pages/HomePage.js) and [`LoginPage`](./src/pages/LoginPage.js) provide page-level behavior.
-- **Fixtures ([`testFixtures.js`](./src/fixtures/testFixtures.js))** extend Playwright fixtures with page objects and an isolated browser context.
-- **Utilities and helpers ([`src/helpers/`](./src/helpers/), [`src/utils/`](./src/utils/))** handle configuration, test data, screenshots, and accessibility scanning/report formatting. [`AxeHelper`](./src/helpers/AxeHelper.js) provides a small wrapper around the accessibility scan API.
-- **Browser utility ([`BrowserManager.js`](./src/browser/BrowserManager.js))** offers direct browser and context lifecycle helpers; the main test suites use the Playwright projects from configuration.
-- **Configuration ([`playwright.config.js`](./playwright.config.js), [`src/constants/`](./src/constants/))** defines browser projects, timeouts, retries, workers, output directories, and reporters.
-- **Test data ([`test-data/`](./test-data/))** stores JSON data used by test scenarios.
-- **Accessibility helper ([`AccessibilityHelper`](./src/utils/AccessibilityHelper.js))** runs axe-core, formats violations and nodes, and attaches JSON and screenshots to the Playwright test result.
-- **Reporters** include Playwright's built-in HTML reporter and [`AdvancedJsonReporter`](./src/reporting/AdvancedJsonReporter.js), which serializes test, browser, attachment, and accessibility results.
-- **Scripts ([`scripts/`](./scripts/))** start Playwright with a unique run ID and open the latest HTML report for a selected suite.
-
-```mermaid
-flowchart TD
-    Commands["npm scripts"] --> Runner["scripts/run-tests.mjs"]
-    Runner --> Config["playwright.config.js"]
-    Config --> Projects["Playwright Test projects"]
-    Projects --> Browsers["Chromium / Firefox / WebKit"]
-    Projects --> Suites["Functional / accessibility / browser tests"]
-    Suites --> Fixtures["Custom fixtures"]
-    Fixtures --> Pages["Page objects"]
-    Suites --> Helpers["Configuration, test data, and screenshot helpers"]
-    Helpers --> Data["test-data/*.json"]
-    Suites --> A11y["AccessibilityHelper"]
-    A11y --> Axe["@axe-core/playwright"]
-    A11y --> Attachments["Accessibility JSON and violation screenshots"]
-    Projects --> HtmlReporter["Playwright HTML reporter"]
-    Projects --> JsonReporter["AdvancedJsonReporter"]
-    Projects --> JunitReporter["Playwright JUnit reporter"]
-    HtmlReporter --> HtmlOutput["playwright-report/<suite>/<runId>/"]
-    JsonReporter --> JsonOutput["reports/json/<suite>/<runId>-results.json"]
-    JunitReporter --> JunitOutput["test-results/zephyr-results.xml"]
-    Attachments --> Evidence["test-results/<suite>/<runId>/"]
-```
-
-## 6. Project folder structure
+## Project folder structure
 
 ```text
 .
-├── .github/
-│   └── workflows/
-│       └── playwright-tests.yml
-├── scripts/
-│   ├── publish-zephyr-existing-execution.mjs
-│   ├── publish-zephyr-results.mjs
-│   ├── publish-wpb-t315-execution.mjs
-│   ├── run-tests.mjs
-│   ├── show-report.mjs
-│   ├── zephyr-existing-execution-publisher.mjs
-│   └── zephyr-junit.test.mjs
+├── .github/workflows/       CI and opt-in WPB-T315 workflow
+├── scripts/                 runners, conversion, and Zephyr/Jira integration
 ├── src/
-│   ├── browser/
-│   │   └── BrowserManager.js
-│   ├── constants/
-│   │   └── TestConstants.js
-│   ├── fixtures/
-│   │   └── testFixtures.js
-│   ├── helpers/
-│   │   ├── AxeHelper.js
-│   │   ├── ConfigReader.js
-│   │   ├── ScreenshotHelper.js
-│   │   └── TestDataReader.js
-│   ├── pages/
-│   │   ├── BasePage.js
-│   │   ├── HomePage.js
-│   │   └── LoginPage.js
-│   ├── reporting/
-│   │   └── AdvancedJsonReporter.js
-│   └── utils/
-│       └── AccessibilityHelper.js
+│   ├── browser/             browser lifecycle utility
+│   ├── constants/           environment and timeout defaults
+│   ├── fixtures/            shared Playwright fixtures
+│   ├── helpers/             configuration, test data, and screenshots
+│   ├── pages/               shared actions and page objects
+│   ├── reporting/           JSON, Excel, and Jira reporters
+│   └── utils/               accessibility utilities
 ├── test-data/
+│   ├── wmpp/                WMPP workbook and Zephyr mapping
 │   ├── framework-sample.json
 │   └── the-internet-auth.json
+├── test-repositories/       reference test repository
 ├── tests/
-│   ├── accessibility/
-│   │   ├── accessibility.spec.js
-│   │   ├── home.spec.js
-│   │   └── wcag.spec.js
-│   ├── browser/
-│   │   └── browser-validation.spec.js
-│   └── functional/
-│       ├── authentication.spec.js
-│       ├── home.spec.js
-│       ├── page-objects.spec.js
-│       └── reusable-utilities.spec.js
-├── .gitignore
-├── package.json
-├── package-lock.json
+│   ├── accessibility/       axe-core scenarios
+│   ├── browser/             browser validation
+│   ├── features/            BDD feature files
+│   ├── functional/          functional tests and generated BDD specs
+│   ├── steps/               BDD step definitions
+│   └── unit/                Node.js unit tests (not Playwright tests)
+├── .env.example
+├── package.json             npm commands and dependencies
 ├── playwright.config.js
-└── README.md
+├── README.md
+└── WMPP_TEST_SETUP.md
 ```
 
 The following folders are generated by test runs and are ignored by Git: `test-results/`, `playwright-report/`, and `reports/`.
 
-## 7. Prerequisites and installation
+## Prerequisites and installation
 
 Prerequisites:
 
@@ -157,18 +56,18 @@ npx playwright install chromium firefox webkit
 
 On GitHub Actions, the workflow uses `npx playwright install --with-deps chromium firefox webkit` to install browsers and Linux system dependencies.
 
-## 8. Environment configuration
+## Environment configuration
 
 Playwright configuration loads variables from the root `.env` file using `dotenv` without overriding variables already set by the shell or CI. To load another local env file, set `DOTENV_CONFIG_PATH` to its path relative to the project root. Copy `.env.example` to `.env` and replace its placeholders locally. `.env` and the existing `scripts/data_test.env` are excluded from Git; never commit credential values.
 
 | Variable | Purpose |
 | --- | --- |
-| `TEST_ENV` | Selects `development`, `staging`, `production`, or `wmpp`. Defaults to `development`. |
+| `TEST_ENV` | Selects `development`, `staging`, `production`, `wmpp`, or `testing`. Defaults to `development`. |
 | `BASE_URL` | Generic Playwright `baseURL`; `ConfigReader` gives it precedence over the environment-specific variable. |
-| `BASE_URL_DEVELOPMENT`, `BASE_URL_STAGING`, `BASE_URL_PRODUCTION`, `BASE_URL_WMPP` | Environment-specific base URLs used when `BASE_URL` is unset. Development defaults to the Playwright website, and WMPP defaults to its testing portal URL; staging and production require an explicit URL. |
-| `AUTH_BASE_URL` | Optional generic URL for the authentication demo, separate from the framework's `BASE_URL`. |
-| `AUTH_BASE_URL_DEVELOPMENT`, `AUTH_BASE_URL_STAGING`, `AUTH_BASE_URL_PRODUCTION` | Environment-specific authentication URL overrides. If unset, the auth test uses its URL from test data. |
-| `TEST_USERNAME`, `TEST_PASSWORD` | Optional valid credentials for the authentication scenario. |
+| `BASE_URL_DEVELOPMENT`, `BASE_URL_STAGING`, `BASE_URL_PRODUCTION`, `BASE_URL_WMPP`, `BASE_URL_TESTING` | Environment-specific base URLs used when `BASE_URL` is unset. Development defaults to the Playwright website and testing defaults to the WMPP testing portal; staging, production, and wmpp require an explicit URL. |
+| `AUTH_BASE_URL` | Optional authentication demo URL, separate from the framework's `BASE_URL`; the demo authentication suite accepts only the public demo HTTPS origin. |
+| `AUTH_BASE_URL_DEVELOPMENT`, `AUTH_BASE_URL_STAGING`, `AUTH_BASE_URL_PRODUCTION`, `AUTH_BASE_URL_WMPP`, `AUTH_BASE_URL_TESTING` | Environment-specific authentication URL overrides; the demo suite rejects non-demo hosts. If unset, it uses its URL from test data. |
+| `TEST_USERNAME`, `TEST_PASSWORD` | Authentication demo credentials. The public demo username defaults to the fixture; `TEST_PASSWORD` is required for successful-login scenarios and must be configured locally or as a CI secret. |
 | `WMPP_LA_USERNAME`, `WMPP_LA_PASSWORD` | Independent Local Authority test-account credentials. |
 | `WMPP_PROVIDER_ADMIN_USERNAME`, `WMPP_PROVIDER_ADMIN_PASSWORD` | Independent Provider Admin test-account credentials. |
 | `WMPP_OFFER_MANAGER_USERNAME`, `WMPP_OFFER_MANAGER_PASSWORD` | Independent Offer Manager test-account credentials. |
@@ -199,18 +98,19 @@ For example, select a staging environment in PowerShell without putting a real h
 ```powershell
 $env:TEST_ENV = "staging"
 $env:BASE_URL_STAGING = "https://your-staging-host"
-$env:AUTH_BASE_URL_STAGING = "https://your-auth-host"
 ```
 
-To select the WMPP testing portal locally, set `TEST_ENV=wmpp`. `BASE_URL_WMPP` can override its configured testing URL; the portal initiates the Cognito redirect, so use the portal URL rather than navigating directly to the Cognito domain.
+To select the WMPP testing portal locally, set `TEST_ENV=testing`, or set `TEST_ENV=wmpp` and supply `BASE_URL_WMPP`. The portal initiates the Cognito redirect, so use the portal URL rather than navigating directly to the Cognito domain.
 
-The credential reader validates only the selected role's username/password environment variables and reports missing variable names without printing values. GitHub Actions passes all four role pairs from repository secrets to the functional and accessibility test steps. The workflow still runs the existing demo-oriented suites and does not offer WMPP as a test environment; add WMPP CI selection only alongside WMPP-specific tests and URL routing.
+The credential reader validates only the selected role's username/password environment variables and reports missing variable names without printing values. The general GitHub Actions workflow passes all four role pairs from repository secrets to the functional and accessibility test steps and offers WMPP as a manual environment choice.
 
-The current functional scenarios contain demo-site-specific locators and assertions. Pointing `BASE_URL` or `AUTH_BASE_URL` at a different application does not automatically adapt those tests; update the corresponding test data and page objects as needed.
+The authentication demo suite accepts only the public demo HTTPS origin and configured login credentials matching the values displayed on its login page. Its negative cases use only the published values, empty values, or fixed synthetic invalid values. It rejects unexpected redirects and submission destinations before entering credentials. Credential submission to private or other non-demo hosts is disabled in this suite; use separately reviewed tests for private authentication. Service workers are also blocked for this suite. The separate WMPP authentication tests are unchanged.
+
+The current functional scenarios contain demo-site-specific locators and assertions. Changing `BASE_URL` does not automatically adapt those tests; the demo authentication suite rejects non-demo `AUTH_BASE_URL` values.
 
 ## Zephyr Scale Cloud (manual publishing)
 
-Playwright's built-in JUnit reporter writes `test-results/zephyr-results.xml` on each test run. This does not publish results. Publishing is a separate, explicit command and is never part of local test runs or GitHub Actions.
+Playwright's built-in JUnit reporter writes `test-results/zephyr-results.xml` on each test run. This does not publish results. Publishing requires a separate explicit command or the opt-in input of the manually dispatched WPB-T315 workflow; the general CI workflow does not publish.
 
 The publisher sends `projectKey` and `autoCreateTestCases=false` as query parameters to `https://api.zephyrscale.smartbear.com/v2/automations/executions/junit` (or the configured `ZEPHYR_BASE_URL`). It sends the XML in the multipart `file` field and a JSON `testCycle` multipart part containing the configured new cycle name. The endpoint uses the project key to create a cycle; `testCycle` customizes that new cycle and does not select an existing cycle by key. The publisher requires an API token, project key, new cycle name, and an unambiguous automated mapping for every testcase. It fails before making a request if any input or mapping is missing or invalid; it does not log the token or API response body. See SmartBear's [JUnit integration guide](https://support.smartbear.com/zephyr/docs/cloud/test-automation/junit-integration-and-similar/) and [JUnit endpoint reference](https://support.smartbear.com/zephyr-scale-cloud/api-docs/#operation/createJUnitExecutions).
 
@@ -218,13 +118,13 @@ The publisher sends `projectKey` and `autoCreateTestCases=false` as query parame
 
 The mapping source is the `Automation Mapping` worksheet in `test-data/wmpp/WMPP_LA_Test_Repository.xlsx`. Add a `Zephyr Test Case Key` column yourself and populate it with the existing Zephyr keys (for example, `PROJECT-T123`) only after confirming the corresponding test coverage. Keep the existing `Test Name` or semicolon-separated `Playwright Test ID` values aligned with the Playwright testcase title, and set `Automation Status` to `Automated` only for confirmed coverage. The publisher reads the workbook without changing it and prefixes each matching JUnit testcase name with its mapped key for Zephyr matching.
 
-The workbook currently has no `Zephyr Test Case Key` column and its mappings are `Planned`; its `Test Case ID` values are internal labels, not confirmed Zephyr keys. Therefore there are currently no publishable mappings. Do not treat those internal IDs as Zephyr keys. The generated BDD scenario titles (such as `Verify LA dashboard`) are not mapped by default; add and verify their exact scenario mappings before including them in a publishing run. Unmapped or ambiguous tests are rejected, not uploaded.
+The workbook contains a `Zephyr Test Case Key` column and includes both automated and non-automated mappings. Internal `Test Case ID` values are not Zephyr keys. Confirm the exact Zephyr key, automation status, and scenario title before including a test in a JUnit import. Unmapped or ambiguous tests are rejected, not uploaded.
 
 ### Offline WMPP mapping validation
 
 The separate `test-data/wmpp/zephyr-playwright-mapping.json` manifest records the confirmed WPB Zephyr keys, unique proposed internal scenario IDs, and current Playwright coverage. Partial entries are candidate references only; only fully covered scenarios can have an `executionMapping`. Reusing one Playwright test for multiple Zephyr keys requires an explicit shared-coverage group and rationale.
 
-Run `npm run validate:zephyr-mapping` to validate the manifest against the workbook, the approved `WPB-T315` through `WPB-T333` key list, the referenced spec titles, and `ZEPHYR_DRY_RUN=true`. The command makes no network/API calls and writes `reports/zephyr/mapping-validation.json` locally. It does not modify tests, the workbook, `.env`, or the Zephyr publisher. The manifest contains one `FULL` execution mapping (`WPB-T315`); the remaining cases are partial or not automated.
+Generate the ignored BDD specs with `npx bddgen` before validating on a fresh checkout. Run `npm run validate:zephyr-mapping` to validate the manifest against the workbook, the approved `WPB-T315` through `WPB-T333` key list, referenced candidate titles, the FULL mapping's generated spec and exact declared test title, and `ZEPHYR_DRY_RUN=true`. The validator makes no network/API calls and writes `reports/zephyr/mapping-validation.json` locally. It does not modify tests, the workbook, `.env`, or the Zephyr publisher. The manifest contains one `FULL` execution mapping (`WPB-T315`); the remaining cases are partial or not automated.
 
 Run `npm run test:zephyr-mapping` for focused offline checks of the validator. Neither command executes Playwright tests or publishes results.
 
@@ -240,11 +140,13 @@ Run `npm run test:zephyr-cycle` for mocked offline coverage of pagination, dupli
 
 ### Update an existing Zephyr execution
 
-The reusable update-existing publisher targets only the explicitly selected project, cycle, and case. The selected case must have exactly one `FULL` entry in the mapping manifest, and the fresh JUnit report must contain exactly one matching result. The publisher verifies the cycle, project, and the single existing execution before sending `PUT /testexecutions/{id}`; it never creates an execution and never falls back to `POST`. It then reads the same execution back and verifies the identifiers and status.
+The reusable update-existing publisher targets only the explicitly selected project, cycle, and case. The selected case must have exactly one `FULL` entry in the mapping manifest, and the fresh JUnit report must contain exactly one matching result. Without an explicit execution target for the selected cycle, the publisher requires exactly one existing execution. A `zephyrExecutions` array in the case's `executionMapping` can instead specify a unique `cycleKey`, `executionKey`, and numeric `executionId` for each selected cycle. The publisher retrieves the mapped ID directly and verifies its key, project, cycle, and case before sending `PUT /testexecutions/{id}`. It never creates an execution or falls back to `POST`, and reads the same execution back to verify identifiers and status.
+
+The `WPB-T315` mapping explicitly selects `WPB-E15862` (ID `4468638357`) for `WPB-R61`. The older `WPB-E15853` remains unchanged; selecting an execution does not delete or invalidate other execution history. Reconfirm the mapping when the cycle is rerun or its intended execution changes. Invalid or conflicting mappings, and configured executions that are missing or mismatched, block the update; the publisher never automatically selects the first or latest execution.
 
 The built-in mapping manifest currently covers project `WPB`; it has a `FULL` mapping only for `WPB-T315`. To use another project or case, provide a matching manifest with verified `FULL` mappings by setting `ZEPHYR_PLAYWRIGHT_MAPPING_PATH`. Missing, partial, ambiguous, or unmapped cases are rejected.
 
-Dry-run is the default and performs no Zephyr API requests:
+Dry-run is the default and performs no Zephyr API requests. It validates the configured mapping and JUnit report locally, but cannot verify that an execution still exists or belongs to the selected cycle and case:
 
 ```powershell
 $env:ZEPHYR_PROJECT_KEY = "WPB"
@@ -256,7 +158,7 @@ npm run publish:zephyr:update-existing
 
 Run Playwright immediately before publishing so `test-results/zephyr-results.xml` is fresh. JUnit timestamps and file modification time must both be within 60 minutes.
 
-**Warning: live publishing updates the one existing Zephyr execution in the selected cycle; it does not create a new execution.** Only after confirming the dry-run report and target, opt in explicitly:
+**Warning: live publishing updates the explicitly mapped execution, or the unique existing execution when no cycle-specific mapping exists; it does not create a new execution.** Only after confirming the dry-run report and target, opt in explicitly:
 
 ```powershell
 $env:ZEPHYR_API_TOKEN = "<your token>"
@@ -296,7 +198,7 @@ After confirming every test in the report is mapped and that a new cycle with th
 npm run publish:zephyr
 ```
 
-The publisher does not create test cases (`autoCreateTestCases=false`), but the JUnit endpoint creates a new test cycle for the import; `ZEPHYR_TEST_CYCLE_NAME` customizes its name. It cannot target an existing cycle by key. It will reject the current workbook until its mappings have been confirmed and updated manually. A successful local XML generation or a configured publisher is not evidence that a Zephyr import has succeeded; confirm the result in Zephyr after an authorized import.
+The publisher does not create test cases (`autoCreateTestCases=false`), but the JUnit endpoint creates a new test cycle for the import; `ZEPHYR_TEST_CYCLE_NAME` customizes its name. It cannot target an existing cycle by key. It rejects missing or ambiguous mappings. A successful local XML generation or a configured publisher is not evidence that a Zephyr import has succeeded; confirm the result in Zephyr after an authorized import.
 
 ## Jira Cloud failure reporting
 
@@ -330,7 +232,7 @@ Its mocked tests cover successful access, rejected credentials, and insufficient
 npm run test:jira-connection
 ```
 
-## 9. Functional tests
+## Functional tests
 
 The functional suite is in `tests/functional/`. It covers demo authentication outcomes, the Playwright home page, POM interactions, and reusable framework utilities.
 
@@ -338,11 +240,15 @@ The functional suite is in `tests/functional/`. It covers demo authentication ou
 npm run test:functional
 ```
 
-The suite runs against all configured browser projects unless a browser project is explicitly selected.
+The suite runs against all applicable configured browser projects unless a browser project is explicitly selected. For the public authentication demo, obtain the published demo password from its [login page](https://the-internet.herokuapp.com/login) and set `TEST_PASSWORD` locally or in CI; do not commit it. The fixture contains no usable password.
+
+The session-refresh test also asserts an authenticated-user message (`TEST_LOGGED_IN_AS`, defaulting to `Logged in as <username>`). The home-page test expects a Playwright title for the default Playwright site and a WMPP or Sign In title for other configured hosts.
 
 ### Command reference
 
-The following table covers the npm scripts currently declared in `package.json`.
+The following table covers common npm scripts; see `package.json` for the complete list.
+
+Node.js unit tests are in `tests/unit/` and are excluded from Playwright discovery. Run focused groups using the `test:credentials`, `test:zephyr-*`, `test:jira-*`, and `test:excel-execution-reporter` npm scripts, or run an individual Node test with `node --test tests/unit/<file>.test.mjs`. The Excel reporter test is also runnable with `npm run test:excel-execution-reporter`.
 
 | Command | Purpose | Expected result |
 | --- | --- | --- |
@@ -369,9 +275,18 @@ The following table covers the npm scripts currently declared in `package.json`.
 
 ### WMPP BDD scenarios
 
-Gherkin features belong in `tests/features/wmpp/`, with JavaScript step definitions in `tests/steps/wmpp/`. The recursive BDD configuration discovers additional feature and step files in those folders. For future Local Authority or Provider Admin coverage, add scenarios to a role-appropriate feature file and implement their steps in a matching `.steps.js` file, reusing the existing `loginPage` fixture and role-specific page objects. Generated Playwright specs are written to `tests/functional/bdd-generated/` and are not source files. The LA valid-login scenario reads `WMPP_LA_USERNAME` and `WMPP_LA_PASSWORD` from the ignored `.env` and verifies the authorised LA account reaches `/local-authority/referrals/active` on the configured WMPP origin. MFA is disabled for this account; if an unexpected MFA challenge appears, the test stops without entering or bypassing MFA codes. BDD auth projects disable screenshots and traces, and scenario teardown clears form values and removes URL query/hash data before Playwright captures failure context.
+Gherkin features belong in `tests/features/`, with JavaScript step definitions in `tests/steps/`. The recursive BDD configuration also discovers files in subfolders. For future Local Authority or Provider Admin coverage, add scenarios to a role-appropriate feature file and implement their steps in a matching `.steps.js` file, reusing the existing `loginPage` fixture and role-specific page objects. Generated Playwright specs are written to `tests/functional/bdd-generated/` and are not source files. The LA valid-login scenario reads `WMPP_LA_USERNAME` and `WMPP_LA_PASSWORD` from the ignored `.env` and verifies the authorised LA account reaches `/local-authority/referrals/active` on the configured WMPP origin. MFA is disabled for this account; if an unexpected MFA challenge appears, the test stops without entering or bypassing MFA codes. BDD auth projects disable screenshots and traces, and scenario teardown clears form values and removes URL query/hash data before Playwright captures failure context.
 
-## 10. Accessibility tests
+### VS Code Test Explorer and safe selection
+
+1. Install the **Playwright Test for VS Code** extension and the project's dependencies and browsers.
+2. Run `npx bddgen` to generate BDD specs before discovering BDD tests.
+3. Open VS Code's **Testing** view, select `playwright.config.js` if prompted, and refresh the tests. Select the appropriate browser project, including `bdd-chromium` for BDD scenarios.
+4. Run or debug an individual test from the explorer. Test execution can interact with the configured application; dry-run flags protect Jira and Zephyr publishing, not application actions.
+
+Prefer selecting a test in the explorer or using Playwright's `--grep` and `--project` options instead of changing coverage. If a test must be temporarily disabled, obtain approval and use `test.skip` with a clear reason in the source test; remove it when resolved. Do not edit generated specs or commit `test.only` (CI rejects focused tests).
+
+## Accessibility tests
 
 The accessibility suite is in `tests/accessibility/`. It includes compliant local HTML fixtures, controlled pages with known violations, scoped scans, configurable WCAG tags, and justified exclusions.
 
@@ -387,7 +302,7 @@ npm run test:accessibility
 
 Automated axe checks cover many detectable rules on the rendered page, but cannot establish full WCAG conformance. Manual keyboard-only checks and testing with representative screen readers are still necessary.
 
-## 11. Run tests on individual browsers
+## Run tests on individual browsers
 
 These scripts run the complete test set on the named Playwright project:
 
@@ -399,7 +314,7 @@ npm run test:webkit
 
 The npm script `test:chrome` selects Playwright's `chromium` project.
 
-## 12. Run all browser tests
+## Run all browser tests
 
 Run all discovered test suites across Chromium, Firefox, and WebKit with either command:
 
@@ -410,7 +325,7 @@ npm test
 
 `npm run test:browser` runs only the browser-validation tests in `tests/browser/`; it is not a substitute for the functional and accessibility suites.
 
-## 13. Run in headed mode
+## Run in headed mode
 
 ```bash
 npm run test:headed
@@ -418,7 +333,7 @@ npm run test:headed
 
 This runs all suites with Playwright's headed option. Use a graphical desktop session capable of displaying browser windows.
 
-## 14. HTML reports
+## HTML reports
 
 The Playwright HTML reporter is configured in `playwright.config.js` and is the interactive report for exploring test outcomes, errors, and attached evidence. The report output is run-scoped:
 
@@ -438,7 +353,7 @@ npm run report:accessibility
 
 `npm run report` opens the latest `all` report. The suite-specific commands open the latest completed report in their corresponding folders. A report must exist before its viewer command can succeed.
 
-## 15. Custom JSON reporting
+## Custom JSON reporting
 
 `AdvancedJsonReporter` writes one machine-readable JSON file per test run:
 
@@ -450,7 +365,19 @@ The report includes run status and timing, total and per-browser test summaries,
 
 The runner creates a unique run ID for each invocation, and the reporter writes to a temporary file before renaming it to the completed JSON file. This avoids separate test runs overwriting one another. Keep the referenced `test-results/` evidence alongside the JSON file when consuming attachment paths.
 
-## 16. Screenshots and traces
+The Excel reporter reads `test-data/wmpp/WMPP_LA_Test_Repository.xlsx` as a reference and writes a separate `reports/excel/<suite>/<runId>-results.xlsx` containing the mapped execution results. It never writes to the reference workbook and refuses to overwrite an existing report. If Excel reporting fails, the reporter logs the error; inspect the run output and do not assume an Excel file was produced.
+
+### Convert a CSV repository
+
+Specify both paths explicitly; there is no default input or output:
+
+```powershell
+npm run convert:wmpp-test-repository -- ".\path\input.csv" ".\path\new-output.xlsx"
+```
+
+An existing output is protected. Add `--overwrite` only when intentionally approving replacement of that specific workbook. Never use the staged reference workbook as the output unless its replacement has been separately approved. The converter also refuses to overwrite its input, including a hard-link alias.
+
+## Screenshots and traces
 
 Playwright is configured to capture a screenshot on test failure and a trace on the first retry:
 
@@ -461,32 +388,35 @@ Playwright is configured to capture a screenshot on test failure and a trace on 
 
 Traces are configured for retries, not every first-attempt failure. On a local run with the default retry count of 0, a failing test will have a failure screenshot but may not have a trace. Set `PW_RETRIES` above 0 to collect traces after a first failure.
 
-## 17. GitHub Actions CI/CD
+## GitHub Actions CI/CD
 
 The workflow is [`.github/workflows/playwright-tests.yml`](./.github/workflows/playwright-tests.yml). It runs on Ubuntu with Node.js 22 and a 45-minute job timeout. Its steps:
 
 1. Check out the repository and configure npm caching.
 2. Install dependencies with `npm ci`.
 3. Install Chromium, Firefox, WebKit, and their system dependencies.
-4. Run `npm run test:functional` and `npm run test:accessibility` using the configured browser projects.
-5. Upload the HTML reports, JSON reports, JUnit XML, and `test-results` evidence even if earlier test steps fail. The workflow never publishes to Zephyr.
+4. Run functional and accessibility tests on the configured browser projects. The general functional step explicitly selects Chromium, Firefox, and WebKit, not the BDD project.
+5. Only when manually dispatched with `run_wmpp_bdd` enabled and the WMPP prerequisites present, generate BDD specs and then run the WMPP BDD project.
+6. Upload the HTML, JSON and Excel reports, JUnit XML, and `test-results` evidence even if earlier test steps fail. The workflow never publishes to Zephyr.
 
-The workflow sets `CI=true` and `PW_WORKERS=2`. It does not suppress test failures. Uploaded artifacts are named with the GitHub run ID and retained for 14 days.
+The workflow sets `CI=true`, `PW_WORKERS=2`, `JIRA_DRY_RUN=true`, and `ZEPHYR_DRY_RUN=true`. It does not suppress test failures. Uploaded artifacts are named with the GitHub run ID and retained for 14 days.
 
-## 18. Workflow triggers and artifact downloads
+The separate manually dispatched [WPB-T315 workflow](./.github/workflows/wmpp-wpb-t315.yml) runs the selected BDD scenario and its Zephyr dry-run. Only the explicit `publish_to_zephyr` input enables a live update of the configured existing WPB-R61 execution; it does not create an execution.
+
+## Workflow triggers and artifact downloads
 
 The workflow runs automatically for pushes and pull requests. To start it manually:
 
 1. Open the repository on GitHub and select **Actions**.
 2. Select **Playwright CI**.
-3. Select **Run workflow**, choose the test environment, and start the run.
+3. Select **Run workflow** and choose the test environment. To run WMPP BDD, select `wmpp` and explicitly enable `run_wmpp_bdd`; configure `BASE_URL_WMPP`, `WMPP_LA_USERNAME`, and `WMPP_LA_PASSWORD` first.
 4. Open the completed workflow run and download the `playwright-reports-<run-id>` artifact from the **Artifacts** section.
 
-The artifact contains the functional and accessibility HTML reports, their custom JSON results, and their test evidence. Download and extract it to inspect the HTML report locally.
+The artifact contains the functional and accessibility HTML reports, their JSON and Excel results, and their test evidence. Download and extract it to inspect the HTML report locally.
 
-## 19. Configure environments and GitHub Secrets
+## Configure environments and GitHub Secrets
 
-The manual workflow input supports `development`, `staging`, and `production`. For push and pull-request runs, the workflow uses the GitHub Actions variable `TEST_ENV` if set, otherwise it selects `development`.
+The manual workflow input supports `development`, `staging`, `production`, and `wmpp`. For push and pull-request runs, the workflow uses the GitHub Actions variable `TEST_ENV` if set, otherwise it selects `development`.
 
 Configure GitHub Actions **repository or organization variables** for the relevant `BASE_URL_<ENV>` and, if needed, `AUTH_BASE_URL_<ENV>` values. The workflow prefers the URL for the selected environment and falls back to the generic `BASE_URL` or `AUTH_BASE_URL` variable. `TEST_LOGGED_IN_AS` can also be supplied as a variable.
 
@@ -499,9 +429,9 @@ Configure these values as GitHub Actions **secrets**, not variables, when privat
 - `WMPP_OFFER_MANAGER_USERNAME` and `WMPP_OFFER_MANAGER_PASSWORD`
 - `WMPP_QA_USERNAME` and `WMPP_QA_PASSWORD`
 
-Do not commit passwords, tokens, or real credentials. The WMPP variables are available to the workflow's test steps as environment variables, but no WMPP authentication test currently consumes them. The authentication fixture has existing test-data defaults for its demo scenario; replace or override them appropriately for private test environments. The workflow uses repository/organization variables and secrets; it does not declare a protected GitHub deployment environment.
+Do not commit passwords, tokens, or real credentials. WMPP authentication tests consume the appropriate role-specific variables, including the LA pair for WMPP BDD. The public demo rejects configured credentials that differ from those displayed on its page. The workflow uses repository/organization variables and secrets; it does not declare a protected GitHub deployment environment.
 
-## 20. Troubleshooting
+## Troubleshooting
 
 | Symptom | Checks |
 | --- | --- |
@@ -515,7 +445,7 @@ Do not commit passwords, tokens, or real credentials. The WMPP variables are ava
 | A trace is missing after a failure | Traces are recorded on retry. Enable at least one retry with `PW_RETRIES` or run in CI, where retries default to 2. |
 | A command appears to overwrite another result | Check that the run was started through an npm test script, which assigns a unique run ID. Avoid reusing `PLAYWRIGHT_REPORT_RUN_ID` manually. |
 
-## 21. Known limitations
+## Known limitations
 
 - The included test scenarios are examples tied to public demo sites and local fixtures, not a generic test suite for any application.
 - Changing a base URL does not update selectors, expected text, or authentication behavior; those must match the target application.
@@ -523,7 +453,7 @@ Do not commit passwords, tokens, or real credentials. The WMPP variables are ava
 - Trace collection is retry-based and therefore is not guaranteed for every failed first attempt.
 - GitHub Actions artifacts are generated only when the workflow runs in a GitHub repository with Actions enabled.
 
-## 22. Future enhancements
+## Future enhancements
 
 Possible follow-up work, depending on project needs:
 

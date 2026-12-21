@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import ExcelJS from "exceljs";
 import dotenv from "dotenv";
+import { validateExecutionTargets } from "./zephyr-execution-targets.mjs";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const MANIFEST_PATH = path.join(
@@ -73,7 +74,21 @@ export async function readWorkbookRecords(workbookPath = WORKBOOK_PATH) {
 }
 
 function mappingFingerprint(mapping) {
-  return `${mapping.spec.replace(/\\/g, "/").toLowerCase()}::${normalizeText(mapping.testTitle)}`;
+  return `${String(mapping.spec ?? "").replace(/\\/g, "/").toLowerCase()}::${normalizeText(mapping.testTitle)}`;
+}
+
+function hasDeclaredTestTitle(source, title) {
+  const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const singleQuoted = title.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+  const doubleQuoted = title.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+  const withoutBlockComments = source.replace(/\/\*[\s\S]*?\*\//g, (comment) =>
+    comment.replace(/[^\r\n]/g, " "),
+  );
+  const declaration = new RegExp(
+    `^\\s*test(?:\\.(?:only|skip|fixme|fail))?\\s*\\(\\s*(?:'${escapeRegex(singleQuoted)}'|"${escapeRegex(doubleQuoted)}")\\s*,`,
+    "m",
+  );
+  return declaration.test(withoutBlockComments);
 }
 
 export async function validateMappingManifest(
@@ -169,6 +184,31 @@ export async function validateMappingManifest(
     }
 
     if (entry.executionMapping) {
+      try {
+        validateExecutionTargets(entry.executionMapping, manifest.projectKey);
+      } catch (error) {
+        entryErrors.push(`${entry.zephyrKey}: ${error.message}`);
+      }
+      const { spec, testTitle } = entry.executionMapping;
+      if (typeof spec !== "string" || !spec.trim()) {
+        entryErrors.push(`FULL case ${entry.zephyrKey} requires a mapped spec path.`);
+      } else {
+        const absoluteSpec = path.resolve(REPO_ROOT, spec);
+        if (!absoluteSpec.startsWith(`${REPO_ROOT}${path.sep}`)) {
+          entryErrors.push(`Mapped spec path is outside the repository for ${entry.zephyrKey}.`);
+        } else {
+          let source;
+          try {
+            source = await readSpec(absoluteSpec);
+          } catch {
+            entryErrors.push(`Mapped spec is missing for ${entry.zephyrKey}: ${spec}.`);
+          }
+          if (source !== undefined &&
+              (typeof testTitle !== "string" || !testTitle.trim() || !hasDeclaredTestTitle(source, testTitle))) {
+            entryErrors.push(`Mapped test title was not found as a test declaration for ${entry.zephyrKey}: ${testTitle || "(blank)"}.`);
+          }
+        }
+      }
       const fingerprint = mappingFingerprint(entry.executionMapping);
       const mappedEntries = executionMappings.get(fingerprint) ?? [];
       mappedEntries.push(entry);

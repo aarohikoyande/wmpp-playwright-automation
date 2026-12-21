@@ -12,7 +12,14 @@
         "feature": "tests/features/wmpp-la-referral-listing.feature",
         "testTitle": "Select the Active referrals tab",
         "testTag": "@zephyr_WPB_T315",
-        "executionSafety": "read-only"
+        "executionSafety": "read-only",
+        "zephyrExecutions": [
+          {
+            "cycleKey": "WPB-R61",
+            "executionKey": "WPB-E15862",
+            "executionId": 4468638357
+          }
+        ]
       },
       "candidates": [],
       "missingCoverage": "None within the agreed navigation and Active-tab selection scope.",

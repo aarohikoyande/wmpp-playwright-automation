@@ -1,0 +1,46 @@
+{
+  "baseUrl": "https://the-internet.herokuapp.com",
+  "paths": {
+    "login": "/login",
+    "secure": "/secure"
+  },
+  "credentials": {
+    "valid": {
+      "username": "tomsmith",
+      "password": ""
+    },
+    "scenarios": {
+      "invalidUsername": {
+        "username": "invalid-user",
+        "password": "invalid-password",
+        "expectedMessage": "Your username is invalid!"
+      },
+      "invalidPassword": {
+        "username": "tomsmith",
+        "password": "invalid-password",
+        "expectedMessage": "Your password is invalid!"
+      },
+      "emptyCredentials": {
+        "username": "",
+        "password": "",
+        "expectedMessage": "Your username is invalid!"
+      },
+      "emptyUsername": {
+        "username": "",
+        "password": "invalid-password",
+        "expectedMessage": "Your username is invalid!"
+      },
+      "emptyPassword": {
+        "username": "tomsmith",
+        "password": "",
+        "expectedMessage": "Your password is invalid!"
+      }
+    }
+  },
+  "expected": {
+    "loginHeading": "Login Page",
+    "secureHeading": "Secure Area",
+    "loginSuccess": "You logged into a secure area!",
+    "logoutSuccess": "You logged out of the secure area!"
+  }
+}

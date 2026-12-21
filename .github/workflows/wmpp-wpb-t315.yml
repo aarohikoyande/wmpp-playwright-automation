@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       publish_to_zephyr:
-        description: Create a new WPB-T315 execution in existing cycle WPB-R62
+        description: Update the existing WPB-T315 execution WPB-E15862 in cycle WPB-R61
         required: false
         default: false
         type: boolean
@@ -22,9 +22,10 @@ jobs:
       PW_WORKERS: "1"
       TEST_ENV: wmpp
       BASE_URL: ${{ vars.BASE_URL_WMPP || 'https://app.testing.wmpp.i2ncloud.com' }}
+      JIRA_DRY_RUN: "true"
       ZEPHYR_DRY_RUN: "true"
       ZEPHYR_PROJECT_KEY: WPB
-      ZEPHYR_TEST_CYCLE_KEY: WPB-R62
+      ZEPHYR_TEST_CYCLE_KEY: WPB-R61
       ZEPHYR_TEST_CASE_KEY: WPB-T315
       ZEPHYR_BASE_URL: https://api.zephyrscale.smartbear.com/v2
 
@@ -58,7 +59,7 @@ jobs:
         env:
           ZEPHYR_DRY_RUN: "true"
 
-      - name: Create new Zephyr execution in WPB-R62
+      - name: Update existing Zephyr execution in WPB-R61
         if: ${{ always() && inputs.publish_to_zephyr && steps.dry-run.outcome == 'success' }}
         run: npm run publish:zephyr:wpb-t315
         env:
@@ -73,6 +74,7 @@ jobs:
           path: |
             playwright-report/functional/**
             reports/json/functional/**
+            reports/excel/functional/**
             reports/zephyr/**
             test-results/zephyr-results.xml
             test-results/functional/**

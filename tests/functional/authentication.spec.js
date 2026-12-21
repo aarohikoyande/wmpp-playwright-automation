@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 const testFixtures_1 = require("../../src/fixtures/testFixtures");
 const ConfigReader_1 = require("../../src/helpers/ConfigReader");
 const TestDataReader_1 = require("../../src/helpers/TestDataReader");
+const AuthenticationSafety_1 = require("../../src/helpers/AuthenticationSafety");
 const test = testFixtures_1.test.extend({
     demoData: async ({}, use) => {
         const data = await TestDataReader_1.TestDataReader.read("test-data/the-internet-auth.json");
@@ -10,6 +11,9 @@ const test = testFixtures_1.test.extend({
         const baseUrl = process.env.AUTH_BASE_URL?.trim() ||
             process.env[environmentVariable]?.trim() ||
             data.baseUrl;
+        if (!(0, AuthenticationSafety_1.isPublicDemoUrl)(baseUrl)) {
+            throw new Error("Credential submission to non-demo authentication hosts is disabled in this suite.");
+        }
         const username = process.env.TEST_USERNAME?.trim() || data.credentials.valid.username;
         const password = process.env.TEST_PASSWORD || data.credentials.valid.password;
         const loggedInAs = process.env.TEST_LOGGED_IN_AS?.trim() || `Logged in as ${username}`;
@@ -30,18 +34,45 @@ const test = testFixtures_1.test.extend({
 function applicationUrl(data, path) {
     return new URL(path, data.baseUrl).toString();
 }
-async function submitLogin(page, loginPage, data, username, password) {
+async function submitLogin(page, loginPage, data, username, password, synthetic = false) {
     await loginPage.navigate(applicationUrl(data, data.paths.login));
     await (0, testFixtures_1.expect)(page.getByRole("heading", { name: data.expected.loginHeading })).toBeVisible();
+    const form = loginPage.usernameInput.locator("xpath=ancestor::form").first();
+    if (await form.count() !== 1) {
+        throw new Error("Authentication form was not found; credentials were not entered.");
+    }
+    const formAction = await form.evaluate((element) => element.action);
+    const buttonAction = await loginPage.loginButton.evaluate((element) =>
+        element.hasAttribute("formaction") ? element.formAction : element.form?.action);
+    (0, AuthenticationSafety_1.assertAuthenticationTarget)({
+        configuredUrl: data.baseUrl,
+        currentUrl: page.url(),
+        formAction,
+        buttonAction,
+    });
+    const published = await page.locator("form#login").locator("..").locator("h4.subheader em").allTextContents();
+    if (published.length !== 2) {
+        throw new Error("The public demo credentials could not be verified from the login page.");
+    }
+    (0, AuthenticationSafety_1.assertPublicDemoInputs)({
+        username,
+        password,
+        publishedUsername: published[0].trim(),
+        publishedPassword: published[1].trim(),
+        synthetic,
+    });
     await loginPage.login(username, password);
 }
 async function expectLoginFailure(page, loginPage, data, scenario) {
-    await submitLogin(page, loginPage, data, scenario.username, scenario.password);
+    await submitLogin(page, loginPage, data, scenario.username, scenario.password, true);
     await (0, testFixtures_1.expect)(page).toHaveURL(applicationUrl(data, data.paths.login));
     await testFixtures_1.expect.poll(() => loginPage.isErrorMessageVisible()).toBe(true);
     await testFixtures_1.expect.poll(() => loginPage.getErrorMessage()).toContain(scenario.expectedMessage);
 }
 async function loginSuccessfully(page, loginPage, data) {
+    if (!data.credentials.valid.password) {
+        throw new Error("Set TEST_PASSWORD to a valid password before running successful-login tests.");
+    }
     await submitLogin(page, loginPage, data, data.credentials.valid.username, data.credentials.valid.password);
     await (0, testFixtures_1.expect)(page).toHaveURL(applicationUrl(data, data.paths.secure));
 }
@@ -54,6 +85,7 @@ async function logoutSuccessfully(page, loginPage, data, homePage) {
 }
 test.describe("The Internet demo authentication", () => {
     test.describe.configure({ retries: 1 });
+    test.use({ serviceWorkers: "block" });
 
     test.describe("Login scenarios", () => {
         test("logs in with valid demo credentials", async ({ page, loginPage, demoData, }) => {
@@ -77,7 +109,7 @@ test.describe("The Internet demo authentication", () => {
         });
         test("shows the expected login error message", async ({ page, loginPage, demoData, }) => {
             const { invalidPassword } = demoData.credentials.scenarios;
-            await submitLogin(page, loginPage, demoData, invalidPassword.username, invalidPassword.password);
+            await submitLogin(page, loginPage, demoData, invalidPassword.username, invalidPassword.password, true);
             await testFixtures_1.expect.poll(() => loginPage.isErrorMessageVisible()).toBe(true);
             await testFixtures_1.expect.poll(() => loginPage.getErrorMessage()).toContain(invalidPassword.expectedMessage);
         });

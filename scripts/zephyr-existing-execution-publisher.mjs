@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { validateExecutionTargets } from "./zephyr-execution-targets.mjs";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DEFAULT_BASE_URL = "https://api.zephyrscale.smartbear.com/v2";
@@ -254,6 +255,10 @@ async function readMapping(target, environment, manifestPathOverride) {
   ) {
     throw new Error(`${target.testCaseKey} has no complete Playwright execution mapping.`);
   }
+  const explicitExecution = validateExecutionTargets(
+    entry.executionMapping,
+    target.projectKey,
+  ).find((item) => item.cycleKey === target.cycleKey) ?? null;
 
   const fingerprint = `${normalizeSpecPath(entry.executionMapping.spec)}::${entry.executionMapping.testTitle.trim().toLowerCase()}`;
   const reusedMappings = manifest.entries.filter((candidate) =>
@@ -297,6 +302,7 @@ async function readMapping(target, environment, manifestPathOverride) {
     spec: entry.executionMapping.spec,
     testTitle: entry.executionMapping.testTitle,
     internalScenarioId: entry.internalScenarioId ?? null,
+    explicitExecution,
   };
 }
 
@@ -570,28 +576,43 @@ export async function publishExistingZephyrExecution({
     );
     validateProject(project, cycle, target);
 
-    const executions = await getJson(
-      fetchImpl,
-      endpoint(baseUrl, "/testexecutions", {
-        projectKey: target.projectKey,
-        testCycle: target.cycleKey,
-        testCase: target.testCaseKey,
-        maxResults: 1000,
-        startAt: 0,
-      }),
-      token,
-    );
-    if (
-      !Array.isArray(executions?.values) ||
-      executions.total !== 1 ||
-      executions.values.length !== 1 ||
-      executions.isLast === false
-    ) {
-      throw new Error(
-        `Expected exactly one existing execution for ${target.testCaseKey} in ${target.cycleKey}; found ${executions?.total ?? executions?.values?.length ?? "an invalid response"}. No update was sent.`,
+    let existingExecution;
+    if (mapping.explicitExecution) {
+      existingExecution = await getJson(
+        fetchImpl,
+        endpoint(baseUrl, `/testexecutions/${encodeURIComponent(mapping.explicitExecution.executionId)}`),
+        token,
       );
+      if (
+        String(existingExecution?.id) !== String(mapping.explicitExecution.executionId) ||
+        existingExecution?.key !== mapping.explicitExecution.executionKey
+      ) {
+        throw new Error("Zephyr execution does not match the explicitly mapped execution ID and key.");
+      }
+    } else {
+      const executions = await getJson(
+        fetchImpl,
+        endpoint(baseUrl, "/testexecutions", {
+          projectKey: target.projectKey,
+          testCycle: target.cycleKey,
+          testCase: target.testCaseKey,
+          maxResults: 1000,
+          startAt: 0,
+        }),
+        token,
+      );
+      if (
+        !Array.isArray(executions?.values) ||
+        executions.total !== 1 ||
+        executions.values.length !== 1 ||
+        executions.isLast === false
+      ) {
+        throw new Error(
+          `Expected exactly one existing execution for ${target.testCaseKey} in ${target.cycleKey}; found ${executions?.total ?? executions?.values?.length ?? "an invalid response"}. No update was sent.`,
+        );
+      }
+      [existingExecution] = executions.values;
     }
-    const [existingExecution] = executions.values;
     validateExecution(existingExecution, cycle, project, baseUrl, target);
 
     const executionBefore = await getJson(

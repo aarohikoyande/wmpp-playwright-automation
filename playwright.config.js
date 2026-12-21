@@ -95,12 +95,13 @@ const browserProjectDefinitions = [
     { name: "firefox", device: "Desktop Firefox" },
     { name: "webkit", device: "Desktop Safari" },
 ];
+const unitTestIgnore = "**/unit/**";
 const browserProjects = browserProjectDefinitions.map(({ name, device }) => {
     const retries = projectRetries(name);
     return {
         name,
         ...(retries === undefined ? {} : { retries }),
-        testIgnore: "**/*.feature.spec.js",
+        testIgnore: ["**/*.feature.spec.js", unitTestIgnore],
         use: {
             ...test_1.devices[device],
             launchOptions: {
@@ -112,6 +113,7 @@ const browserProjects = browserProjectDefinitions.map(({ name, device }) => {
 });
 module.exports = (0, test_1.defineConfig)({
     testDir: "./tests",
+    testIgnore: unitTestIgnore,
     fullyParallel: true,
     forbidOnly: !!process.env.CI,
     retries: defaultRetries,

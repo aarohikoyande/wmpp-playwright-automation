@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
-import credentialReader from "../src/helpers/WmppCredentialReader.js";
+import credentialReader from "../../src/helpers/WmppCredentialReader.js";
 
 const { WmppCredentialReader } = credentialReader;
 const roleVariables = {

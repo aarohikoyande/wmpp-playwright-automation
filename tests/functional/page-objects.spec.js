@@ -46,7 +46,7 @@ testFixtures_1.test.describe("Page Object Model", () => {
         await (0, testFixtures_1.expect)(page).toHaveTitle("Login");
         await (0, testFixtures_1.expect)(page.getByRole("heading", { level: 1 })).toHaveText("Sign in");
         (0, testFixtures_1.expect)(await loginPage.isLoginFormVisible()).toBe(true);
-        await loginPage.login(process.env.TEST_USERNAME ?? "sample-user", process.env.TEST_PASSWORD ?? "sample-password");
+        await loginPage.login("sample-user", "sample-password");
         await testFixtures_1.expect.poll(() => loginPage.isErrorMessageVisible()).toBe(true);
         await testFixtures_1.expect.poll(() => loginPage.getErrorMessage()).toBe("Invalid username or password");
         await page.close();

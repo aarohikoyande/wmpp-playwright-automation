@@ -379,6 +379,13 @@ class AdvancedJsonReporter {
                         "wmpp",
                         "WMPP_LA_Test_Repository.xlsx",
                     ),
+                    outputPath: (0, node_path_1.resolve)(
+                        process.cwd(),
+                        "reports",
+                        "excel",
+                        this.options.suite,
+                        `${this.options.runId}-results.xlsx`,
+                    ),
                     runId: this.options.runId,
                     jsonReportReference: (0, node_path_1.relative)(
                         process.cwd(),
@@ -387,7 +394,7 @@ class AdvancedJsonReporter {
                     htmlReportReference: "",
                 });
                 process.stdout.write(
-                    `Excel execution results: ${excelResult.appendedCount} appended, ${excelResult.skippedCount} unmatched.\n`,
+                    `Excel execution results: ${excelResult.workbookPath} (${excelResult.appendedCount} appended, ${excelResult.skippedCount} unmatched).\n`,
                 );
             }
             catch (excelError) {

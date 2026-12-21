@@ -192,9 +192,18 @@ async function appendExecutionResults(report, options = {}) {
         options.workbookPath ||
         path.join(process.cwd(), "test-data", "wmpp", "WMPP_LA_Test_Repository.xlsx"),
     );
+    if (!options.outputPath) {
+        throw new Error("A separate output path is required for the Excel execution report.");
+    }
+    const outputPath = path.resolve(options.outputPath);
 
     if (!fs.existsSync(workbookPath)) {
         throw new Error(`Execution workbook not found: ${workbookPath}`);
+    }
+    const sourcePath = fs.realpathSync(workbookPath);
+    if ((process.platform === "win32" ? sourcePath.toLowerCase() : sourcePath) ===
+        (process.platform === "win32" ? outputPath.toLowerCase() : outputPath)) {
+        throw new Error("The Excel execution report must not overwrite its source workbook.");
     }
 
     const workbook = new ExcelJS.Workbook();
@@ -215,15 +224,6 @@ async function appendExecutionResults(report, options = {}) {
     }
 
     const mappings = readMappings(mappingSheet);
-    if (mappings.length === 0) {
-        return {
-            workbookPath,
-            appendedCount: 0,
-            skippedCount: flattenReporterTests(report).length,
-            reason: "No confirmed Automated mappings found.",
-        };
-    }
-
     const runId = sanitizeText(report?.runId, options.runId);
     const environment = sanitizeText(
         process.env.TEST_ENV || process.env.ENVIRONMENT,
@@ -297,36 +297,16 @@ async function appendExecutionResults(report, options = {}) {
         }
     }
 
-    if (appendedCount === 0) {
-        return { workbookPath, appendedCount: 0, skippedCount };
-    }
-
-    const directory = path.dirname(workbookPath);
-    await fsPromises.mkdir(directory, { recursive: true });
-    const temporaryPath = path.join(
-        directory,
-        `.${path.basename(workbookPath)}.${process.pid}.${Date.now()}.tmp.xlsx`,
-    );
-
-    await workbook.xlsx.writeFile(temporaryPath);
-    const backupPath = `${workbookPath}.${process.pid}.${Date.now()}.backup.xlsx`;
-    try {
-        await fsPromises.rename(workbookPath, backupPath);
-        try {
-            await fsPromises.rename(temporaryPath, workbookPath);
-        }
-        catch (error) {
-            await fsPromises.rename(backupPath, workbookPath).catch(() => {});
-            throw error;
-        }
-        await fsPromises.rm(backupPath, { force: true }).catch(() => {});
-    }
-    catch (error) {
-        await fsPromises.rm(temporaryPath, { force: true }).catch(() => {});
-        throw error;
-    }
-
-    return { workbookPath, appendedCount, skippedCount };
+    const buffer = await workbook.xlsx.writeBuffer();
+    await fsPromises.mkdir(path.dirname(outputPath), { recursive: true });
+    await fsPromises.writeFile(outputPath, buffer, { flag: "wx" });
+    return {
+        workbookPath: outputPath,
+        sourceWorkbookPath: workbookPath,
+        appendedCount,
+        skippedCount,
+        ...(mappings.length === 0 ? { reason: "No confirmed Automated mappings found." } : {}),
+    };
 }
 
 function mappingStatusFromAutomationStatus(_mapping) {

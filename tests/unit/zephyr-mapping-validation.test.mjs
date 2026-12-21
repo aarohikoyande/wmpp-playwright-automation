@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { validateMappingManifest } from "./validate-zephyr-mapping.mjs";
+import { validateMappingManifest } from "../../scripts/validate-zephyr-mapping.mjs";
 
 function fixture() {
   const entry = {
@@ -90,4 +90,72 @@ test("requires explicit shared-coverage justification for a test mapped to multi
 
   assert.equal(report.valid, false);
   assert.match(report.errors.join(" "), /multiple Zephyr keys without a shared-coverage justification/);
+});
+
+test("validates cycle-qualified execution targets and rejects conflicting or invalid targets", async () => {
+  const { manifest, options } = fixture();
+  const entry = manifest.entries[0];
+  entry.coverageClassification = "FULL";
+  entry.candidates = [];
+  entry.executionMapping = {
+    spec: "tests/example.spec.js",
+    testTitle: "Example test",
+    zephyrExecutions: [{
+      cycleKey: "WPB-R61",
+      executionKey: "WPB-E15862",
+      executionId: 4468638357,
+    }],
+  };
+  assert.equal((await validateMappingManifest(manifest, options)).valid, true);
+
+  for (const targets of [
+    [],
+    [{ cycleKey: "WPB-R61", executionKey: "WPB-E15862", executionId: "4468638357" }],
+    [{ cycleKey: "OTHER-R61", executionKey: "WPB-E15862", executionId: 4468638357 }],
+    [
+      { cycleKey: "WPB-R61", executionKey: "WPB-E15862", executionId: 4468638357 },
+      { cycleKey: "WPB-R61", executionKey: "WPB-E15853", executionId: 4437127243 },
+    ],
+  ]) {
+    entry.executionMapping.zephyrExecutions = targets;
+    const report = await validateMappingManifest(manifest, options);
+    assert.equal(report.valid, false);
+    assert.match(report.errors.join(" "), /zephyrExecutions/);
+  }
+});
+
+test("validates the FULL mapped spec and exact declared test title", async () => {
+  const { manifest, options } = fixture();
+  const entry = manifest.entries[0];
+  entry.coverageClassification = "FULL";
+  entry.candidates = [];
+  entry.executionMapping = { spec: "tests/generated.feature.spec.js", testTitle: "Example test" };
+  assert.equal((await validateMappingManifest(manifest, options)).valid, true);
+
+  for (const source of [
+    'test("Example test extended", () => {});',
+    '// test("Example test", () => {});',
+    '/*\ntest("Example test", () => {});\n*/',
+    'test("Different", () => { console.log("Example test"); });',
+  ]) {
+    const report = await validateMappingManifest(manifest, { ...options, readSpec: async () => source });
+    assert.equal(report.valid, false);
+    assert.match(report.errors.join(" "), /Mapped test title was not found as a test declaration/);
+  }
+  const missing = await validateMappingManifest(manifest, {
+    ...options,
+    readSpec: async () => { throw new Error("not found"); },
+  });
+  assert.equal(missing.valid, false);
+  assert.match(missing.errors.join(" "), /Mapped spec is missing/);
+
+  entry.executionMapping.spec = "../outside.spec.js";
+  const outside = await validateMappingManifest(manifest, options);
+  assert.equal(outside.valid, false);
+  assert.match(outside.errors.join(" "), /outside the repository/);
+
+  entry.executionMapping.spec = "";
+  const blank = await validateMappingManifest(manifest, options);
+  assert.equal(blank.valid, false);
+  assert.match(blank.errors.join(" "), /requires a mapped spec path/);
 });

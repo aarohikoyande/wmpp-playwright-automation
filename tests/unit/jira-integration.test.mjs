@@ -5,14 +5,14 @@ import path from "node:path";
 import test from "node:test";
 import JiraReporter, {
   buildFailureRecord,
-} from "../src/reporting/JiraReporter.js";
+} from "../../src/reporting/JiraReporter.js";
 import {
   JiraCloudClient,
   buildIssueFields,
   isDryRun,
   redactSecrets,
   stableAutomationIdentifier,
-} from "../src/integrations/jira/JiraCloudClient.js";
+} from "../../src/integrations/jira/JiraCloudClient.js";
 
 const baseConfig = {
   baseUrl: "https://example.atlassian.net",

@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { JiraCloudClient } from "../src/integrations/jira/JiraCloudClient.js";
+import { JiraCloudClient } from "../../src/integrations/jira/JiraCloudClient.js";
 import {
   checkJiraConnection,
   formatConnectionResult,
-} from "./check-jira-connection.mjs";
+} from "../../scripts/check-jira-connection.mjs";
 
 const clientConfig = {
   baseUrl: "https://example.atlassian.net",

@@ -15,6 +15,11 @@ on:
           - staging
           - production
           - wmpp
+      run_wmpp_bdd:
+        description: Generate and run WMPP BDD scenarios (requires WMPP environment and credentials)
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -27,6 +32,8 @@ jobs:
     env:
       CI: "true"
       PW_WORKERS: "2"
+      JIRA_DRY_RUN: "true"
+      ZEPHYR_DRY_RUN: "true"
       TEST_ENV: ${{ github.event.inputs.test_environment || vars.TEST_ENV || 'development' }}
       BASE_URL: ${{ (github.event.inputs.test_environment || vars.TEST_ENV || 'development') == 'wmpp' && (vars.BASE_URL_WMPP || 'https://app.testing.wmpp.i2ncloud.com') || (github.event.inputs.test_environment || vars.TEST_ENV || 'development') == 'staging' && (vars.BASE_URL_STAGING || vars.BASE_URL) || (github.event.inputs.test_environment || vars.TEST_ENV || 'development') == 'production' && (vars.BASE_URL_PRODUCTION || vars.BASE_URL) || (vars.BASE_URL_DEVELOPMENT || vars.BASE_URL) }}
       BASE_URL_DEVELOPMENT: ${{ vars.BASE_URL_DEVELOPMENT }}
@@ -60,7 +67,7 @@ jobs:
 
       - name: Run cross-browser functional tests
         if: ${{ always() && steps.install-browsers.outcome == 'success' }}
-        run: npm run test:functional
+        run: npm run test:functional -- --project=chromium --project=firefox --project=webkit
         env:
           WMPP_LA_USERNAME: ${{ secrets.WMPP_LA_USERNAME }}
           WMPP_LA_PASSWORD: ${{ secrets.WMPP_LA_PASSWORD }}
@@ -84,6 +91,32 @@ jobs:
           WMPP_QA_USERNAME: ${{ secrets.WMPP_QA_USERNAME }}
           WMPP_QA_PASSWORD: ${{ secrets.WMPP_QA_PASSWORD }}
 
+      - name: Check opt-in WMPP BDD configuration
+        id: check-wmpp-bdd
+        if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.run_wmpp_bdd && steps.install-browsers.outcome == 'success' }}
+        env:
+          SELECTED_ENVIRONMENT: ${{ inputs.test_environment }}
+          WMPP_BDD_BASE_URL: ${{ vars.BASE_URL_WMPP }}
+          WMPP_LA_USERNAME: ${{ secrets.WMPP_LA_USERNAME }}
+          WMPP_LA_PASSWORD: ${{ secrets.WMPP_LA_PASSWORD }}
+        run: |
+          if [[ "$SELECTED_ENVIRONMENT" != "wmpp" || -z "$WMPP_BDD_BASE_URL" || -z "$WMPP_LA_USERNAME" || -z "$WMPP_LA_PASSWORD" ]]; then
+            echo "::error::WMPP BDD requires the wmpp environment, BASE_URL_WMPP, and both WMPP LA credential secrets."
+            exit 1
+          fi
+
+      - name: Generate WMPP BDD specs
+        id: generate-wmpp-bdd
+        if: ${{ always() && steps.check-wmpp-bdd.outcome == 'success' }}
+        run: npx bddgen
+
+      - name: Run WMPP BDD scenarios
+        if: ${{ always() && steps.generate-wmpp-bdd.outcome == 'success' }}
+        run: node scripts/run-tests.mjs functional tests/functional/bdd-generated --project=bdd-chromium
+        env:
+          WMPP_LA_USERNAME: ${{ secrets.WMPP_LA_USERNAME }}
+          WMPP_LA_PASSWORD: ${{ secrets.WMPP_LA_PASSWORD }}
+
       - name: Upload Playwright reports and evidence
         if: ${{ always() }}
         uses: actions/upload-artifact@v4
@@ -94,6 +127,8 @@ jobs:
             playwright-report/accessibility/**
             reports/json/functional/**
             reports/json/accessibility/**
+            reports/excel/functional/**
+            reports/excel/accessibility/**
             test-results/zephyr-results.xml
             test-results/functional/**
             test-results/accessibility/**

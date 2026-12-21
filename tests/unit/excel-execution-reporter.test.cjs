@@ -2,12 +2,13 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
+const crypto = require("node:crypto");
 const ExcelJS = require("exceljs");
 const {
     appendExecutionResults,
     normalizeStatus,
     EXECUTION_HEADERS,
-} = require("../src/reporting/ExcelExecutionReporter");
+} = require("../../src/reporting/ExcelExecutionReporter");
 
 async function createWorkbook(directory) {
     const workbookPath = path.join(directory, "repository.xlsx");
@@ -61,8 +62,10 @@ function mockReport(status = "passed") {
 async function run() {
     const directory = fs.mkdtempSync(path.join(os.tmpdir(), "wmpp-excel-test-"));
 
-    try {
+    {
         const passedWorkbook = await createWorkbook(directory);
+        const sourceHash = crypto.createHash("sha256").update(fs.readFileSync(passedWorkbook)).digest("hex");
+        const outputPath = path.join(directory, "first-results.xlsx");
         for (const [input, expected] of [
             ["passed", "Passed"],
             ["failed", "Failed"],
@@ -75,27 +78,47 @@ async function run() {
 
         const first = await appendExecutionResults(mockReport("passed"), {
             workbookPath: passedWorkbook,
+            outputPath,
             runId: "unit-run",
             jsonReportReference: "reports/json/unit/results.json",
         });
         assert.equal(first.appendedCount, 1);
 
         const repeated = await appendExecutionResults(mockReport("passed"), {
-            workbookPath: passedWorkbook,
+            workbookPath: outputPath,
+            outputPath: path.join(directory, "repeated-results.xlsx"),
             runId: "unit-run",
         });
         assert.equal(repeated.appendedCount, 0);
 
         const workbook = new ExcelJS.Workbook();
-        await workbook.xlsx.readFile(passedWorkbook);
+        await workbook.xlsx.readFile(outputPath);
         assert.equal(workbook.worksheets.map((sheet) => sheet.name).join(","),
             "Test Cases,Execution Results,Automation Mapping");
         const execution = workbook.getWorksheet("Execution Results");
         assert.equal(execution.rowCount, 2);
         assert.equal(execution.getRow(2).getCell(9).value, "Passed");
+        assert.equal(crypto.createHash("sha256").update(fs.readFileSync(passedWorkbook)).digest("hex"), sourceHash);
+
+        await assert.rejects(appendExecutionResults(mockReport(), {
+            workbookPath: passedWorkbook,
+            outputPath: passedWorkbook,
+        }), /must not overwrite/);
+        await assert.rejects(appendExecutionResults(mockReport(), {
+            workbookPath: passedWorkbook,
+            outputPath,
+        }), /EEXIST/);
+        const aliasPath = path.join(directory, "source-alias.xlsx");
+        fs.linkSync(passedWorkbook, aliasPath);
+        await assert.rejects(appendExecutionResults(mockReport(), {
+            workbookPath: passedWorkbook,
+            outputPath: aliasPath,
+        }), /EEXIST/);
+        assert.equal(crypto.createHash("sha256").update(fs.readFileSync(passedWorkbook)).digest("hex"), sourceHash);
 
         const missing = await appendExecutionResults(mockReport("failed"), {
             workbookPath: path.join(directory, "missing.xlsx"),
+            outputPath: path.join(directory, "missing-results.xlsx"),
         }).then(
             () => null,
             (error) => error,
@@ -106,16 +129,14 @@ async function run() {
         fs.writeFileSync(corruptWorkbookPath, "not-an-xlsx");
         const corrupt = await appendExecutionResults(mockReport("failed"), {
             workbookPath: corruptWorkbookPath,
+            outputPath: path.join(directory, "corrupt-results.xlsx"),
         }).then(
             () => null,
             (error) => error,
         );
         assert.ok(corrupt);
 
-        console.log("Excel execution reporter unit checks passed.");
-    }
-    finally {
-        fs.rmSync(directory, { recursive: true, force: true });
+        console.log(`Excel execution reporter unit checks passed. Temporary files: ${directory}`);
     }
 }
 

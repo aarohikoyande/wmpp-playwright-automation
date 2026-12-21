@@ -3,11 +3,11 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { publishWpbT315Execution } from "./publish-wpb-t315-execution.mjs";
+import { publishWpbT315Execution } from "../../scripts/publish-wpb-t315-execution.mjs";
 import {
   getTargetFromEnvironment,
   publishExistingZephyrExecution,
-} from "./zephyr-existing-execution-publisher.mjs";
+} from "../../scripts/zephyr-existing-execution-publisher.mjs";
 
 const repoRoot = process.cwd();
 const mappingPath = path.join(
@@ -31,8 +31,8 @@ const cycle = {
 };
 const project = { id: 9100, key: "WPB" };
 const existingExecution = {
-  id: 4437127243,
-  key: "WPB-E15853",
+  id: 4468638357,
+  key: "WPB-E15862",
   project: { id: project.id, self: `${baseUrl}/projects/${project.id}` },
   testCase: { self: `${baseUrl}/testcases/WPB-T315/versions/1` },
   testCycle: {
@@ -125,6 +125,8 @@ function mockApi({
   cycleResponse = cycle,
   projectResponse = project,
   executions = [existingExecution],
+  executionBefore = existingExecution,
+  executionResponseStatus = 200,
   postExecution,
   updateResponse = response(200, {}),
   beforeStatus = { id: 6417873, name: "Not Executed" },
@@ -156,9 +158,10 @@ function mockApi({
       requestOptions.method === "GET" &&
       pathname.endsWith(`/testexecutions/${existingExecution.id}`)
     ) {
+      if (executionResponseStatus !== 200) return response(executionResponseStatus, {});
       if (updated && postExecution) return response(200, postExecution);
       return response(200, {
-        ...existingExecution,
+        ...executionBefore,
         testExecutionStatus: {
           id: updated ? afterStatus.id : beforeStatus.id,
         },
@@ -205,6 +208,11 @@ test("dry-run is the default, writes a report, and makes no API calls", async (t
   assert.equal(result.mode, "dry-run");
   assert.equal(result.report.mode, "dry-run");
   assert.deepEqual(result.report.target, target);
+  assert.deepEqual(result.report.mapping.explicitExecution, {
+    cycleKey: "WPB-R61",
+    executionKey: "WPB-E15862",
+    executionId: 4468638357,
+  });
   assert.equal(result.report.junitResult.statusName, "Pass");
   assert.equal(result.report.update.method, "PUT");
   assert.equal(result.report.update.existingExecutionUpdated, false);
@@ -344,9 +352,10 @@ test("a fresh unrelated JUnit suite cannot make the mapped test result appear fr
   );
 });
 
-test("live update PUTs the unique existing execution and verifies the same identifiers and status", async (t) => {
+test("explicit mapping selects the exact execution despite other cycle records", async (t) => {
   const inputs = await createInputs(t);
-  const { fetchImpl, requests } = mockApi();
+  const olderExecution = { ...existingExecution, id: 4437127243, key: "WPB-E15853" };
+  const { fetchImpl, requests } = mockApi({ executions: [olderExecution, existingExecution] });
   const result = await publishExistingZephyrExecution(
     options(inputs, {
       environment: liveEnv(),
@@ -371,10 +380,18 @@ test("live update PUTs the unique existing execution and verifies the same ident
   assert.equal(result.report.postUpdateVerification.cycleKey, target.cycleKey);
   assert.equal(result.report.postUpdateVerification.testCaseKey, target.testCaseKey);
   assert.ok(requests.some(({ url }) => url.pathname.endsWith("/testcycles/WPB-R61")));
-  const executionList = requests.find(({ url }) => url.pathname.endsWith("/testexecutions"));
-  assert.equal(executionList.url.searchParams.get("projectKey"), target.projectKey);
-  assert.equal(executionList.url.searchParams.get("testCycle"), target.cycleKey);
-  assert.equal(executionList.url.searchParams.get("testCase"), target.testCaseKey);
+  assert.deepEqual(result.report.mapping.explicitExecution, {
+    cycleKey: "WPB-R61",
+    executionKey: "WPB-E15862",
+    executionId: 4468638357,
+  });
+  assert.equal(requests.some(({ url }) => url.pathname.endsWith("/testexecutions")), false);
+  assert.equal(
+    requests.filter(({ url, options: requestOptions }) =>
+      requestOptions.method === "GET" && url.pathname.endsWith(`/testexecutions/${existingExecution.id}`)
+    ).length,
+    3,
+  );
   assert.equal(
     requests.filter(({ options: requestOptions }) => requestOptions.method === "PUT").length,
     1,
@@ -394,13 +411,93 @@ test("live update PUTs the unique existing execution and verifies the same ident
   assert.deepEqual(savedReport.postUpdateVerification, result.report.postUpdateVerification);
 });
 
+test("an explicit execution must match its ID, key, project, cycle, and case", async (t) => {
+  const inputs = await createInputs(t);
+  const cases = [
+    { executionBefore: { ...existingExecution, id: 4437127243 } },
+    { executionBefore: { ...existingExecution, key: "WPB-E15853" } },
+    {
+      executionBefore: {
+        ...existingExecution,
+        project: { id: 9999, self: `${baseUrl}/projects/9999` },
+      },
+    },
+    {
+      executionBefore: {
+        ...existingExecution,
+        testCycle: { id: 9999, self: `${baseUrl}/testcycles/9999` },
+      },
+    },
+    {
+      executionBefore: {
+        ...existingExecution,
+        testCase: { self: `${baseUrl}/testcases/WPB-T316/versions/1` },
+      },
+    },
+    { executionResponseStatus: 404 },
+  ];
+  for (const apiOptions of cases) {
+    const { fetchImpl, requests } = mockApi(apiOptions);
+    await assert.rejects(
+      publishExistingZephyrExecution(options(inputs, { environment: liveEnv(), fetchImpl })),
+      /explicitly mapped execution ID and key|does not match the selected project, cycle, and case|HTTP 404/,
+    );
+    assert.equal(requests.some(({ options: request }) => request.method !== "GET"), false);
+  }
+});
+
+test("invalid or duplicate explicit execution mappings fail before API requests", async (t) => {
+  const inputs = await createInputs(t);
+  for (const mutate of [
+    (targets) => { targets[0].executionId = "4468638357"; },
+    (targets) => { delete targets[0].executionId; },
+    (targets) => { targets[0].executionId = 0; },
+    (targets) => { targets[0].executionKey = "OTHER-E15862"; },
+    (targets) => { targets.push({ ...targets[0], executionKey: "WPB-E15853", executionId: 4437127243 }); },
+    (targets) => { targets.push({ ...targets[0], cycleKey: "WPB-R62", executionKey: "WPB-E15853" }); },
+  ]) {
+    const invalidMapping = await createMapping(t, (manifest) => {
+      mutate(manifest.entries[0].executionMapping.zephyrExecutions);
+    });
+    await assert.rejects(
+      publishExistingZephyrExecution(options(inputs, {
+        mappingPath: invalidMapping,
+        environment: liveEnv(),
+      })),
+      /zephyrExecutions/,
+    );
+  }
+});
+
+test("unmapped cycles still use the unique-execution lookup", async (t) => {
+  const inputs = await createInputs(t);
+  const unpinnedMapping = await createMapping(t, (manifest) => {
+    manifest.entries[0].executionMapping.zephyrExecutions[0].cycleKey = "WPB-R62";
+  });
+  const { fetchImpl, requests } = mockApi();
+  const result = await publishExistingZephyrExecution(options(inputs, {
+    environment: liveEnv(),
+    fetchImpl,
+    mappingPath: unpinnedMapping,
+  }));
+  const executionList = requests.find(({ url }) => url.pathname.endsWith("/testexecutions"));
+  assert.equal(result.report.mapping.explicitExecution, null);
+  assert.equal(executionList.url.searchParams.get("projectKey"), target.projectKey);
+  assert.equal(executionList.url.searchParams.get("testCycle"), target.cycleKey);
+  assert.equal(executionList.url.searchParams.get("testCase"), target.testCaseKey);
+  assert.equal(result.report.existingExecution.id, existingExecution.id);
+});
+
 test("zero and multiple existing executions block before PUT", async (t) => {
   const inputs = await createInputs(t);
+  const unpinnedMapping = await createMapping(t, (manifest) => {
+    delete manifest.entries[0].executionMapping.zephyrExecutions;
+  });
   for (const executions of [[], [existingExecution, existingExecution]]) {
     const { fetchImpl, requests } = mockApi({ executions });
     await assert.rejects(
       publishExistingZephyrExecution(
-        options(inputs, { environment: liveEnv(), fetchImpl }),
+        options(inputs, { environment: liveEnv(), fetchImpl, mappingPath: unpinnedMapping }),
       ),
       /Expected exactly one existing execution/,
     );
@@ -413,6 +510,9 @@ test("zero and multiple existing executions block before PUT", async (t) => {
 
 test("wrong project, cycle, or case identifiers block before PUT", async (t) => {
   const inputs = await createInputs(t);
+  const unpinnedMapping = await createMapping(t, (manifest) => {
+    delete manifest.entries[0].executionMapping.zephyrExecutions;
+  });
   const wrongCases = [
     {
       cycleResponse: { ...cycle, key: "WPB-R62" },
@@ -456,7 +556,7 @@ test("wrong project, cycle, or case identifiers block before PUT", async (t) => 
     const { fetchImpl, requests } = mockApi(apiOptions);
     await assert.rejects(
       publishExistingZephyrExecution(
-        options(inputs, { environment: liveEnv(), fetchImpl }),
+        options(inputs, { environment: liveEnv(), fetchImpl, mappingPath: unpinnedMapping }),
       ),
       expected,
     );
