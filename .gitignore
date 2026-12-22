@@ -3,7 +3,6 @@ test-results/
 playwright-report/
 reports/
 playwright/.cache/
-tests/functional/bdd-generated/**/*.spec.js
 
 # Local environment variables may contain credentials.
 .env
@@ -14,6 +13,7 @@ scripts/data_test.env
 # Editor and operating-system files.
 .vscode/*
 !.vscode/extensions.json
+!.vscode/settings.json
 .idea/
 .DS_Store
 Thumbs.db
