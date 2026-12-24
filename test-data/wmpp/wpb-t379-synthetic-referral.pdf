@@ -1,0 +1,58 @@
+%PDF-1.4
+% WPB-T379 synthetic test fixture
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+5 0 obj
+<< /Length 562 >>
+stream
+BT
+/F1 19 Tf
+72 735 Td
+(SYNTHETIC REFERRAL DOCUMENT) Tj
+/F1 12 Tf
+0 -28 Td
+(FOR AUTOMATION TESTING ONLY) Tj
+0 -28 Td
+(No real child, provider, or personal information is included.) Tj
+0 -28 Td
+(All values below are fictional dummy data.) Tj
+0 -28 Td
+(Local authority: Example Borough \(fictional\)) Tj
+0 -28 Td
+(Child initials: SYNTHETIC) Tj
+0 -28 Td
+(Child reference: DUMMY-0001) Tj
+0 -28 Td
+(Age: 6 years) Tj
+0 -28 Td
+(Placement type: Supported Accommodation) Tj
+0 -28 Td
+(Required start date: 12/12/2027) Tj
+0 -28 Td
+(Responses required by: 12/12/2027) Tj
+ET
+endstream
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000043 00000 n 
+0000000092 00000 n 
+0000000149 00000 n 
+0000000275 00000 n 
+0000000345 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+957
+%%EOF

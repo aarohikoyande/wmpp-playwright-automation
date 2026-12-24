@@ -5,7 +5,7 @@ import ExcelJS from "exceljs";
 import dotenv from "dotenv";
 import { validateExecutionTargets } from "./zephyr-execution-targets.mjs";
 
-const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const MANIFEST_PATH = path.join(
   REPO_ROOT,
   "test-data",
@@ -283,7 +283,7 @@ export async function validateMappingManifest(
   };
 }
 
-async function main() {
+export async function main() {
   const envText = await readFile(path.join(REPO_ROOT, ".env"), "utf8");
   const environment = dotenv.parse(envText);
   const dryRun = environment.ZEPHYR_DRY_RUN?.trim().toLowerCase() === "true";
@@ -307,11 +307,4 @@ async function main() {
     process.stderr.write(`${report.errors.join("\n")}\n`);
     process.exitCode = 1;
   }
-}
-
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  main().catch((error) => {
-    process.stderr.write(`Zephyr mapping validation failed: ${error.message}\n`);
-    process.exitCode = 1;
-  });
 }

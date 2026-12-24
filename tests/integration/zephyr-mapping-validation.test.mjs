@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { validateMappingManifest } from "../../scripts/validate-zephyr-mapping.mjs";
+import { validateMappingManifest } from "../../src/integration/zephyr/validate-zephyr-mapping.mjs";
 
 function fixture() {
   const entry = {

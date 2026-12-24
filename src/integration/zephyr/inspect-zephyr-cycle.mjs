@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { config as loadDotenv } from "dotenv";
 
-const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const DEFAULT_BASE_URL = "https://api.zephyrscale.smartbear.com/v2";
 const PAGE_SIZE = 1000;
 const CLASSIFICATIONS = ["FULL", "PARTIAL", "NOT AUTOMATED", "UNMAPPED"];
@@ -306,6 +306,7 @@ function extractCaseKeys(executions, projectKey, baseUrl) {
     `^${projectKey.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}-T\\d+$`,
   );
   const counts = new Map();
+  const executionSummaries = new Map();
   let executionsMissingCaseKey = 0;
   let executionsWithInvalidCaseKey = 0;
 
@@ -331,6 +332,15 @@ function extractCaseKeys(executions, projectKey, baseUrl) {
       executionsWithInvalidCaseKey += 1;
     } else {
       counts.set(key, (counts.get(key) ?? 0) + 1);
+      const summaries = executionSummaries.get(key) ?? [];
+      summaries.push({
+        key: typeof execution.key === "string" ? execution.key : null,
+        id: Number.isSafeInteger(execution.id) ? execution.id : null,
+        status: typeof execution.testExecutionStatus?.name === "string"
+          ? execution.testExecutionStatus.name
+          : null,
+      });
+      executionSummaries.set(key, summaries);
     }
   }
 
@@ -341,6 +351,7 @@ function extractCaseKeys(executions, projectKey, baseUrl) {
       .map(([key, count]) => ({ key, executionRecordCount: count })),
     executionsMissingCaseKey,
     executionsWithInvalidCaseKey,
+    executionSummaries,
   };
 }
 
@@ -470,7 +481,10 @@ export async function inspectCycle({
       observedTestCaseKeys: extracted.caseKeys.length,
       ...classified.classificationCounts,
     },
-    cases: classified.cases,
+    cases: classified.cases.map((testCase) => ({
+      ...testCase,
+      executions: extracted.executionSummaries.get(testCase.testCaseKey) ?? [],
+    })),
   };
 }
 
@@ -562,11 +576,3 @@ export async function main(args = process.argv.slice(2)) {
   }
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  main().catch((error) => {
-    process.stderr.write(
-      `Zephyr cycle inspection failed: ${error instanceof Error ? error.message : "Unexpected error."}\n`,
-    );
-    process.exitCode = 1;
-  });
-}

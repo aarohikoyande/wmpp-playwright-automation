@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'"><title>Provisional child details</title></head>
+<body>
+    <!-- PROVISIONAL: All roles, names, input types, grouping and navigation are assumed. -->
+    <main>
+        <section aria-labelledby="child-heading">
+            <h1 id="child-heading">Child's Details</h1>
+            <label>Initials <input name="initials"></label>
+            <label>ID or reference number <input name="child-reference"></label>
+            <label>Age <input name="age" type="number"></label>
+            <fieldset>
+                <legend>Gender</legend>
+                <label><input type="radio" name="gender" value="male">Male</label>
+            </fieldset>
+            <label for="ethnicity">Ethnicity</label>
+            <select id="ethnicity" name="ethnicity"><option value=""></option><option>White - British</option></select>
+            <label for="language">Preferred language</label>
+            <select id="language" name="language"><option value=""></option><option>English</option></select>
+            <label for="religion">Religion</label>
+            <select id="religion" name="religion"><option value=""></option><option>Hindu</option></select>
+            <fieldset>
+                <legend>Are there any restrictions on who they can be placed with?</legend>
+                <label><input type="radio" name="restrictions" value="yes">Yes</label>
+                <label><input type="radio" name="restrictions" value="no">No</label>
+            </fieldset>
+            <a href="/support">Continue</a>
+        </section>
+    </main>
+</body>
+</html>

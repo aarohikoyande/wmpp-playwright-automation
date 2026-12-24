@@ -95,6 +95,16 @@ const browserProjectDefinitions = [
     { name: "firefox", device: "Desktop Firefox" },
     { name: "webkit", device: "Desktop Safari" },
 ];
+const cycleBrowsers = process.env.ZEPHYR_CYCLE_BROWSERS
+    ? process.env.ZEPHYR_CYCLE_BROWSERS.split(",")
+    : [];
+if (cycleBrowsers.some((browser) => !browserProjectDefinitions.some((project) => project.name === browser))) {
+    throw new Error("ZEPHYR_CYCLE_BROWSERS contains an unsupported browser.");
+}
+const cycleRunId = process.env.ZEPHYR_CYCLE_RUN_ID;
+if (cycleRunId && !/^[A-Za-z0-9_-]+$/.test(cycleRunId)) {
+    throw new Error("ZEPHYR_CYCLE_RUN_ID contains unsupported characters.");
+}
 const unitTestIgnore = "**/unit/**";
 const browserProjects = browserProjectDefinitions.map(({ name, device }) => {
     const retries = projectRetries(name);
@@ -139,7 +149,9 @@ module.exports = (0, test_1.defineConfig)({
                 suite: reportSuite,
             },
         ],
-        ["junit", { outputFile: "test-results/zephyr-results.xml" }],
+        ["junit", { outputFile: cycleRunId
+                ? (0, node_path_1.join)("test-results", "zephyr-cycle", cycleRunId, "zephyr-results.xml")
+                : "test-results/zephyr-results.xml" }],
         [
             "./src/reporting/JiraReporter.js",
             {
@@ -176,5 +188,20 @@ module.exports = (0, test_1.defineConfig)({
                 trace: "off",
             },
         },
+        ...browserProjectDefinitions
+            .filter(({ name }) => name !== "chromium" && cycleBrowsers.includes(name))
+            .map(({ name, device }) => ({
+            name: `bdd-${name}`,
+            testDir: bddTestDir,
+            testMatch: "**/*.feature.spec.js",
+            retries: projectRetries(name),
+            use: {
+                ...test_1.devices[device],
+                headless: isHeadless,
+                launchOptions: { slowMo },
+                screenshot: "off",
+                trace: "off",
+            },
+        })),
     ],
 });

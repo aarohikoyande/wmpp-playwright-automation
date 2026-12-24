@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'">
+    <title>Provisional referral locator fixture</title>
+</head>
+<body>
+    <!-- PROVISIONAL: Markup, names, types, grouping, and navigation are not WMPP DOM evidence. -->
+    <main>
+        <!-- PROVISIONAL: Fieldsets and date input labels are assumed. -->
+        <section aria-labelledby="placement-heading">
+            <h1 id="placement-heading">Placement Details</h1>
+            <fieldset>
+                <legend>Placement type</legend>
+                <label><input type="radio" name="placement-type" value="fostering">Fostering</label>
+                <label><input type="radio" name="placement-type" value="residential">Residential</label>
+                <label><input type="radio" name="placement-type" value="supported">Supported Accommodation</label>
+            </fieldset>
+            <fieldset>
+                <legend>Required start date</legend>
+                <label>Day <input name="start-day" inputmode="numeric"></label>
+                <label>Month <input name="start-month" inputmode="numeric"></label>
+                <label>Year <input name="start-year" inputmode="numeric"></label>
+            </fieldset>
+            <fieldset>
+                <legend>Responses required by</legend>
+                <label>Day <input name="response-day" inputmode="numeric"></label>
+                <label>Month <input name="response-month" inputmode="numeric"></label>
+                <label>Year <input name="response-year" inputmode="numeric"></label>
+            </fieldset>
+            <fieldset>
+                <legend>Is this a sibling placement?</legend>
+                <label><input type="radio" name="sibling" value="yes">Yes</label>
+                <label><input type="radio" name="sibling" value="no">No</label>
+            </fieldset>
+            <fieldset>
+                <legend>Is this a parent and child placement?</legend>
+                <label><input type="radio" name="parent-child" value="yes">Yes</label>
+                <label><input type="radio" name="parent-child" value="no">No</label>
+            </fieldset>
+            <fieldset>
+                <legend>Is there a preferred location for the placement?</legend>
+                <label><input type="radio" name="preferred-location" value="yes">Yes</label>
+                <label><input type="radio" name="preferred-location" value="no">No</label>
+            </fieldset>
+            <fieldset>
+                <legend>Are there any locations the placement cannot be?</legend>
+                <label><input type="radio" name="excluded-location" value="yes">Yes</label>
+                <label><input type="radio" name="excluded-location" value="no">No</label>
+            </fieldset>
+            <a href="/child">Continue</a>
+        </section>
+    </main>
+</body>
+</html>

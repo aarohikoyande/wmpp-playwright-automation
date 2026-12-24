@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import ExcelJS from "exceljs";
 import { config as loadDotenv } from "dotenv";
 
@@ -397,17 +396,10 @@ export async function publishZephyrResults({
   );
 }
 
-async function main() {
+export async function main() {
   const envFile = process.env.DOTENV_CONFIG_PATH?.trim()
     ? path.resolve(process.cwd(), process.env.DOTENV_CONFIG_PATH)
     : path.resolve(process.cwd(), ".env");
   loadDotenv({ path: envFile });
   await publishZephyrResults();
-}
-
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  main().catch((error) => {
-    process.stderr.write(`Zephyr Scale publishing failed: ${error.message}\n`);
-    process.exitCode = 1;
-  });
 }

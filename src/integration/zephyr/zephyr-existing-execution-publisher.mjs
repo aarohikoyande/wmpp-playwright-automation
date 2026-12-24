@@ -4,7 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { validateExecutionTargets } from "./zephyr-execution-targets.mjs";
 
-const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const DEFAULT_BASE_URL = "https://api.zephyrscale.smartbear.com/v2";
 const DEFAULT_MAPPING_PATH = path.join(
   REPO_ROOT,

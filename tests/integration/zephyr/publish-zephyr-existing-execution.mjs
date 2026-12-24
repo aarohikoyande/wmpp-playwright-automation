@@ -1,5 +1,5 @@
 import { config as loadDotenv } from "dotenv";
-import { publishExistingZephyrExecution } from "./zephyr-existing-execution-publisher.mjs";
+import { publishExistingZephyrExecution } from "../../src/integration/zephyr/zephyr-existing-execution-publisher.mjs";
 
 loadDotenv();
 

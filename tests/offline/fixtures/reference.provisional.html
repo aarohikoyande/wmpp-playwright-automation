@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'"><title>Provisional referral reference</title></head>
+<body>
+    <!-- PROVISIONAL: The output and its name are not verified in WMPP.
+         Test-provided session data simulates display independently of any submission. -->
+    <main><output id="reference" aria-label="Referral reference" hidden></output></main>
+    <script>
+        const reference = sessionStorage.getItem("provisionalReference");
+        if (reference) {
+            const output = document.getElementById("reference");
+            output.textContent = reference;
+            output.hidden = false;
+        }
+    </script>
+</body>
+</html>

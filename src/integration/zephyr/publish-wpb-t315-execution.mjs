@@ -1,6 +1,4 @@
-import { config as loadDotenv } from "dotenv";
 import { publishExistingZephyrExecution } from "./zephyr-existing-execution-publisher.mjs";
-import { pathToFileURL } from "node:url";
 
 const COMPATIBILITY_TARGET = Object.freeze({
   projectKey: "WPB",
@@ -33,12 +31,3 @@ export async function publishWpbT315Execution(options = {}) {
   });
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  loadDotenv();
-  try {
-    await publishWpbT315Execution();
-  } catch (error) {
-    process.stderr.write(`${error.message}\n`);
-    process.exitCode = 1;
-  }
-}

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { inspectCycle } from "../../scripts/inspect-zephyr-cycle.mjs";
+import { inspectCycle } from "../../src/integration/zephyr/inspect-zephyr-cycle.mjs";
 
 const projectKey = "WPB";
 const token = "unit-test-token";
@@ -145,7 +145,7 @@ test("retrieves all pages and deduplicates case keys across executions", async (
         total: 4,
         isLast: false,
         values: [
-          { testCase: { key: "WPB-T315" } },
+          { key: "WPB-E1", id: 101, testExecutionStatus: { name: "Pass" }, testCase: { key: "WPB-T315" } },
           { testCase: { key: "WPB-T316" } },
         ],
       });
@@ -156,7 +156,7 @@ test("retrieves all pages and deduplicates case keys across executions", async (
       total: 4,
       isLast: true,
       values: [
-        { testCase: { key: "WPB-T315" } },
+        { key: "WPB-E2", id: 102, testCase: { key: "WPB-T315" } },
         { testCase: { key: "WPB-T317" } },
       ],
     });
@@ -195,6 +195,10 @@ test("retrieves all pages and deduplicates case keys across executions", async (
   assert.deepEqual(report.membership.duplicateCaseKeys, [
     { key: "WPB-T315", executionRecordCount: 2 },
   ]);
+  assert.deepEqual(report.cases[0].executions, [
+    { key: "WPB-E1", id: 101, status: "Pass" },
+    { key: "WPB-E2", id: 102, status: null },
+  ]);
   assert.equal(report.summary.FULL, 1);
   assert.equal(report.summary.PARTIAL, 1);
   assert.equal(report.summary["NOT AUTOMATED"], 1);
@@ -226,6 +230,7 @@ test("classifies execution-backed keys absent from the manifest as unmapped", as
     testCaseKey: "WPB-T999",
     classification: "UNMAPPED",
     reason: "No manifest entry exists.",
+    executions: [{ key: null, id: null, status: null }],
   }]);
   assert.equal(report.summary.UNMAPPED, 1);
 });

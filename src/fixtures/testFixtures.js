@@ -7,6 +7,7 @@ const HomePage_1 = require("../pages/HomePage");
 const LoginPage_1 = require("../pages/LoginPage");
 const WmppPage_1 = require("../pages/WmppPage");
 const ReferralListingPage_1 = require("../pages/ReferralListingPage");
+const WmppReferralDocument_1 = require("../helpers/WmppReferralDocument");
 exports.test = playwrightBdd_1.test.extend({
     isolatedContext: async ({ browser }, use) => {
         const context = await browser.newContext({
@@ -18,6 +19,9 @@ exports.test = playwrightBdd_1.test.extend({
         finally {
             await context.close();
         }
+    },
+    approvedSyntheticReferralDocumentPath: async ({}, use) => {
+        await use(await WmppReferralDocument_1.resolveApprovedSyntheticReferralDocumentPath());
     },
     homePage: async ({ page }, use) => {
         await use(new HomePage_1.HomePage(page));

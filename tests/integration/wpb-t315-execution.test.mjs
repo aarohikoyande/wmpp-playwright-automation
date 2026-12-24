@@ -3,11 +3,11 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { publishWpbT315Execution } from "../../scripts/publish-wpb-t315-execution.mjs";
+import { publishWpbT315Execution } from "../../src/integration/zephyr/publish-wpb-t315-execution.mjs";
 import {
   getTargetFromEnvironment,
   publishExistingZephyrExecution,
-} from "../../scripts/zephyr-existing-execution-publisher.mjs";
+} from "../../src/integration/zephyr/zephyr-existing-execution-publisher.mjs";
 
 const repoRoot = process.cwd();
 const mappingPath = path.join(

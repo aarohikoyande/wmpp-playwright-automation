@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'"><title>Provisional upload</title></head>
+<body>
+    <!-- PROVISIONAL: File input, status and two-Continue upload sequence are simulated locally.
+         No file is sent; only its filename is stored in this isolated browser context. -->
+    <main>
+        <section aria-labelledby="upload-heading">
+            <h1 id="upload-heading">Upload referral documents</h1>
+            <input id="document-input" type="file" aria-labelledby="upload-heading">
+            <p id="upload-status" role="status" hidden></p>
+            <a href="/documents">Continue</a>
+        </section>
+    </main>
+    <script>
+        const input = document.getElementById("document-input");
+        const status = document.getElementById("upload-status");
+        input.addEventListener("change", () => {
+            const file = input.files[0];
+            if (file) {
+                sessionStorage.setItem("provisionalDocument", file.name);
+                status.textContent = "1 file uploaded";
+                status.hidden = false;
+            } else {
+                sessionStorage.removeItem("provisionalDocument");
+                status.textContent = "";
+                status.hidden = true;
+            }
+        });
+    </script>
+</body>
+</html>

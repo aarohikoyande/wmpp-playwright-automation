@@ -6,6 +6,7 @@ import { config as loadDotenv } from "dotenv";
 const ROOT = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   "..",
+  "..",
 );
 
 const DEFAULT_BASE_URL =
@@ -24,7 +25,7 @@ function getArguments(args) {
       : null;
 
   if (!cycle || cycle.startsWith("--")) {
-    throw new Error("Usage: node scripts/export-zephyr-cycle.mjs --cycle WPB-R61");
+    throw new Error("Usage: node scripts/zephyr/export-zephyr-cycle.mjs --cycle WPB-R61");
   }
 
   return cycle.trim();

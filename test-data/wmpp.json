@@ -3,6 +3,9 @@
   "baseUrl": "https://app.testing.wmpp.i2ncloud.com",
   "signInRoute": "/auth/signin",
   "cognitoOrigin": "https://wmpp-testing.auth.eu-west-2.amazoncognito.com",
+  "referralCreation": {
+    "approvedSyntheticDocument": "test-data/wmpp/wpb-t379-synthetic-referral.pdf"
+  },
   "roles": {
     "LA": {
       "label": "Local Authority",

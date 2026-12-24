@@ -28,7 +28,11 @@ function selectedBrowserProject(args) {
 const playwrightCli = fileURLToPath(
   new URL("../node_modules/playwright/cli.js", import.meta.url),
 );
-const runId = `${new Date().toISOString().replace(/[:.]/g, "-")}-${process.pid}-${randomUUID().slice(0, 8)}`;
+const runId = process.env.ZEPHYR_CYCLE_RUN_ID ??
+  `${new Date().toISOString().replace(/[:.]/g, "-")}-${process.pid}-${randomUUID().slice(0, 8)}`;
+if (!/^[A-Za-z0-9_-]+$/.test(runId)) {
+  throw new Error("ZEPHYR_CYCLE_RUN_ID contains unsupported characters.");
+}
 const selectedProject = selectedBrowserProject(testArguments);
 const reportSuite = suite === "all" ? selectedProject ?? suite : suite;
 const result = spawnSync(

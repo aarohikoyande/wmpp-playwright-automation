@@ -9,7 +9,7 @@ import {
   mapJUnitXml,
   publishZephyrResults,
   rejectExistingCycleKey,
-} from "../../scripts/publish-zephyr-results.mjs";
+} from "../../src/integration/zephyr/publish-zephyr-results.mjs";
 
 const workbookPath = path.resolve(
   "test-data",

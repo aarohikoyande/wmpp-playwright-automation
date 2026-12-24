@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'"><title>Provisional uploaded documents</title></head>
+<body>
+    <!-- PROVISIONAL: This separate list page follows the feature, not a verified WMPP flow.
+         The recording instead showed a list on the upload page before one Continue. -->
+    <main>
+        <h1>Uploaded documents</h1>
+        <ul id="documents" aria-label="Uploaded documents"></ul>
+        <a href="/categories">Continue</a>
+    </main>
+    <script>
+        const filename = sessionStorage.getItem("provisionalDocument");
+        if (filename) {
+            const item = document.createElement("li");
+            item.textContent = filename;
+            document.getElementById("documents").appendChild(item);
+        }
+    </script>
+</body>
+</html>

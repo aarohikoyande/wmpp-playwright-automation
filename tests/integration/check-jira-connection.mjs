@@ -1,7 +1,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { config as loadDotenv } from "dotenv";
-import jiraClientModule from "../src/integrations/jira/JiraCloudClient.js";
+import jiraClientModule from "../../src/integrations/jira/JiraCloudClient.js";
 
 const { createJiraCloudClient, redactSecrets } = jiraClientModule;
 

@@ -9,12 +9,16 @@ The scenarios cover WMPP, public demo pages, and local HTML fixtures. Shared pag
 ```text
 .
 ├── .github/workflows/       CI and opt-in WPB-T315 workflow
-├── scripts/                 runners, conversion, and Zephyr/Jira integration
+├── scripts/
+│   ├── zephyr/               Zephyr CLI entry points
+│   └── ...                   test runners, conversion, and Jira utilities
 ├── src/
 │   ├── browser/             browser lifecycle utility
 │   ├── constants/           environment and timeout defaults
 │   ├── fixtures/            shared Playwright fixtures
 │   ├── helpers/             configuration, test data, and screenshots
+│   ├── integration/
+│   │   └── zephyr/           reusable Zephyr integration modules
 │   ├── pages/               shared actions and page objects
 │   ├── reporting/           JSON, Excel, and Jira reporters
 │   └── utils/               accessibility utilities
@@ -137,6 +141,33 @@ The report deduplicates the execution-backed test-case keys and classifies them 
 Zephyr's execution-list endpoint only returns cases with execution records. It cannot enumerate cycle members that have never been executed; consequently, the report marks full cycle membership as unknown, including when there are no execution records. It does not interpret a zero-record response as proof that the cycle has no test cases.
 
 Run `npm run test:zephyr-cycle` for mocked offline coverage of pagination, duplicate keys, missing mappings, API failures, and empty execution results.
+
+### Run selected cases from a Zephyr cycle
+
+The existing `zephyr:run` command reads Zephyr cycle executions and test-case details using GET requests, then runs only explicitly selected, execution-backed cases with valid `FULL` mappings. It requires `JIRA_DRY_RUN=true`, `ZEPHYR_DRY_RUN=true`, `ZEPHYR_PROJECT_KEY`, `ZEPHYR_API_TOKEN`, application credentials where needed, and Playwright's installed browsers. It never publishes, creates, or updates Zephyr records. Dry-run flags do not prevent browser actions against the configured application.
+
+```powershell
+# One case, or repeat --case to select several:
+npm run zephyr:run -- --cycle WPB-R61 --case WPB-T315 --execute
+npm run zephyr:run -- --cycle WPB-R61 --case WPB-T315 --case WPB-T316 --execute
+
+# Select browser engines, headed mode, and an environment:
+npm run zephyr:run -- --cycle WPB-R61 --case WPB-T315 --execute --browser chromium,firefox,webkit --headed --env testing
+```
+
+If WPB-T316 is observed in the cycle, the second command reports it as unmapped for execution while its mapping remains `PARTIAL`; it does not run that case. Otherwise, it is reported as an invalid selection. `--browser` defaults to `chromium`. `--env` sets `TEST_ENV` for the child processes; a configured generic `BASE_URL` still takes precedence, so verify the effective target before running. Tests marked as business-record mutations require `--approve-business-mutations` and separate approval.
+
+An entire-cycle request is intentionally blocked:
+
+```powershell
+npm run zephyr:run -- --cycle WPB-R61 --execute
+```
+
+The current execution-record endpoint cannot verify complete cycle membership. Until a verified authoritative membership source is implemented, the command cannot safely run the entire cycle or claim complete counts. Selected cases must appear in the observed cycle execution records. Even a zero-record response does not prove that the cycle has no members.
+
+Before running, the command regenerates BDD specs, validates the feature/scenario/tag mapping, and checks that Playwright discovers exactly the selected test and browser combinations. Mapping validation currently supports plain `Scenario:` entries, not scenario outlines. Regeneration may update files under `tests/functional/bdd-generated/`; do not rely on manual edits to generated files. Duplicate or invalid mappings, partial coverage, missing cases, and duplicate execution records are recorded in the cycle summary. Multiple existing execution records are not created or modified; a local synchronization candidate is marked ready for review only when an explicitly mapped target is observed and there is one unambiguous passed/failed browser result. No automatic synchronization occurs.
+
+Cycle summaries are written to `reports/zephyr/cycle-runs/<runId>/cycle-summary.json` and `cycle-summary.xlsx`. They distinguish selected and unselected cases, outcomes, missing/invalid mappings, observed execution identifiers, and browser results. Their case counts reflect observed execution-backed cases, not guaranteed full membership. Playwright produces its existing run-scoped HTML, JSON and Excel reports; cycle JUnit is isolated at `test-results/zephyr-cycle/<runId>/zephyr-results.xml` instead of overwriting the standard JUnit path. The BDD projects retain their existing screenshot/trace-off policy. Report-generation failures are surfaced, and a nonzero exit indicates a blocked run, failed test, selected invalid/unmapped case, or missing report.
 
 ### Update an existing Zephyr execution
 
@@ -436,7 +467,7 @@ Do not commit passwords, tokens, or real credentials. WMPP authentication tests 
 | Symptom | Checks |
 | --- | --- |
 | Browser executable is missing | Run `npx playwright install chromium firefox webkit`. On Linux CI, install with `--with-deps` as the workflow does. |
-| `TEST_ENV` is rejected | Use exactly `development`, `staging`, `production`, or `wmpp`. |
+| `TEST_ENV` is rejected | Use exactly `development`, `staging`, `production`, `wmpp`, or `testing`. |
 | No base URL is configured | Set `BASE_URL` or the matching `BASE_URL_<ENV>`. Non-development environments do not have a default URL. |
 | Login tests navigate to the wrong host | Check `AUTH_BASE_URL` and `AUTH_BASE_URL_<ENV>`; authentication uses a URL separate from the framework `BASE_URL`. |
 | Credentials are rejected | Verify the test account and GitHub secret names. Do not put credentials in the test source or logs. |
